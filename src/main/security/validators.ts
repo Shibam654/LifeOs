@@ -78,6 +78,14 @@ export const updateHabitSchema = z.object({
   lastCompletedDate: z.string().regex(dateRegex).nullable().optional(),
 });
 
+const httpOrHttpsUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .refine((u) => u.startsWith('https://') || u.startsWith('http://'), {
+    message: 'Only HTTP/HTTPS URLs are permitted',
+  });
+
 export const createEventSchema = z.object({
   category: z.string().trim().min(1).max(60),
   title: z.string().trim().min(1).max(160),
@@ -86,7 +94,7 @@ export const createEventSchema = z.object({
   dateIso: z.string().regex(dateRegex),
   startTime: z.string().regex(timeRegex),
   endTime: z.string().regex(timeRegex),
-  meetingUrl: z.string().trim().url().nullable().optional().or(z.literal('')),
+  meetingUrl: httpOrHttpsUrlSchema.nullable().optional().or(z.literal('')),
   isHighlighted: z.boolean().optional(),
 });
 
@@ -99,7 +107,7 @@ export const updateEventSchema = z.object({
   dateIso: z.string().regex(dateRegex).optional(),
   startTime: z.string().regex(timeRegex).optional(),
   endTime: z.string().regex(timeRegex).optional(),
-  meetingUrl: z.string().trim().url().nullable().optional().or(z.literal('')),
+  meetingUrl: httpOrHttpsUrlSchema.nullable().optional().or(z.literal('')),
   isHighlighted: z.boolean().optional(),
 });
 

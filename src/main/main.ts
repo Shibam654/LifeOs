@@ -201,6 +201,14 @@ function createWindow(): void {
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
   const isDev = process.env.NODE_ENV === 'development';
+  const allowedOrigin = isDev ? 'http://localhost:5173' : 'file://';
+  mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+    if (!targetUrl.startsWith(allowedOrigin)) {
+      event.preventDefault();
+      appendMainLog(`Blocked unexpected navigation to ${targetUrl}`);
+    }
+  });
+
   if (isDev) {
     void mainWindow.loadURL('http://localhost:5173');
   } else {
