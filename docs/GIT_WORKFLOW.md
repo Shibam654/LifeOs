@@ -22,7 +22,7 @@
 
 ## Remote Push Instructions
 
-If `origin` (`https://github.com/Shibam654/LifeOS.git`) does not yet exist on GitHub, create the repository on GitHub and push cleanly:
+If `origin` (`https://github.com/Shibam654/LifeOs.git`) does not yet exist on GitHub, create the repository on GitHub and push cleanly:
 
 ```powershell
 git branch -M main
