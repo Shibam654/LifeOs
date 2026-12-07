@@ -1,0 +1,88 @@
+name: LifeOS Windows CI & QA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: Build, Test, IPC & E2E (Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck Main, Preload & Renderer
+        run: npm run typecheck
+
+      - name: Build production bundles
+        run: npm run build
+
+      - name: Run Unit, Component, Database & Integration suites
+        run: npm run test
+
+      - name: Run IPC & Sandbox security suite
+        run: npm run test:ipc
+
+      - name: Run Electron E2E & persistence suite
+        run: npm run test:e2e
+
+      - name: Run SQLite & Boot performance benchmark
+        run: npm run test:perf
+
+      - name: Generate unit & component coverage report
+        run: npm run test:coverage
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifeos-coverage-report
+          path: coverage/
+          retention-days: 14
+
+  package-release:
+    name: Build Windows Installer (Manual Dispatch or Tags)
+    needs: qa
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package Windows NSIS installer
+        run: npm run dist:win
+
+      - name: Upload NSIS Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifeos-windows-installer
+          path: release/*.exe
+          retention-days: 14
