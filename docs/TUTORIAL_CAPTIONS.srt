@@ -1,0 +1,47 @@
+1
+00:00:00,000 --> 00:00:12,000
+Welcome to LifeOS version 2.4.0 — a complete beginner's guide to your offline-first Windows desktop productivity OS.
+
+2
+00:01:45,000 --> 00:01:58,000
+On first launch, LifeOS opens on the Home dashboard with your priority task, focus timer, upcoming schedule, and habit progress.
+
+3
+00:02:15,000 --> 00:02:28,000
+Press Ctrl + Shift + Space anywhere in LifeOS to open Quick Add and capture a task, event, or note immediately.
+
+4
+00:04:15,000 --> 00:04:30,000
+Inside Notes, filter across pages and blocks, pin Favorites, organize nested sub-pages, and jump with breadcrumbs and backlinks.
+
+5
+00:07:15,000 --> 00:07:32,000
+Type forward slash (/) or Markdown prefixes (# , ## , - , 1. , [] , > , ---) to build structured Notion-style blocks quickly.
+
+6
+00:09:10,000 --> 00:09:24,000
+Use Ctrl+B, Ctrl+I, Ctrl+E, and Ctrl+Shift+H for inline formatting, Tab to indent, and drag handles to reorder blocks.
+
+7
+00:11:45,000 --> 00:12:02,000
+Workspace Databases turn structured records into Table, Board, List, Calendar, and Gallery views synced to linked sub-pages.
+
+8
+00:15:15,000 --> 00:15:30,000
+In Projects, group tasks under sprints, set priorities and Daily Focus flags, and monitor quarterly Goals and daily Habits.
+
+9
+00:17:45,000 --> 00:18:00,000
+Use Planner to schedule time-blocked events with agendas and inspect daily schedules from the weekly strip.
+
+10
+00:19:45,000 --> 00:20:00,000
+Student Center calculates weighted GPA across courses, logs attendance, and syncs deadlines into Workspace Database views.
+
+11
+00:21:45,000 --> 00:22:02,000
+Core LifeOS modules work 100% offline. Optional Gemini and ElevenLabs features are configured securely in Profile & Settings.
+
+12
+00:26:45,000 --> 00:27:00,000
+Combine Home focus blocks, Planner reviews, Quick Add capture, and connected Notes for a frictionless daily workflow.
