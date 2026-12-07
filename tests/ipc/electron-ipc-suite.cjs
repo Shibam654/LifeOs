@@ -140,6 +140,10 @@ async function run() {
       const popup = window.open('https://example.com', '_blank');
       ok('deny_window_open', popup === null);
 
+      // 7. Reject loading unsafe executable attachment paths via OS shell
+      const blockedExec = await window.lifeos.openAttachmentInOs(999999);
+      ok('reject_missing_open_attachment', blockedExec && blockedExec.ok === false);
+
       return checks;
     })()
   `);

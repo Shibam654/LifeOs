@@ -72,6 +72,7 @@ export const WorkspaceDatabaseView: React.FC<WorkspaceDatabaseViewProps> = ({
   const [addingProp, setAddingProp] = useState(false);
   const [newPropName, setNewPropName] = useState('');
   const [newPropType, setNewPropType] = useState<WorkspacePropType>('text');
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Identify primary status/date/checkbox properties for custom DBs
   const customPropLookup = useMemo(() => {
@@ -191,82 +192,100 @@ export const WorkspaceDatabaseView: React.FC<WorkspaceDatabaseViewProps> = ({
     e.preventDefault();
     const title = newRowTitle.trim();
     if (!title) return;
-    setNewRowTitle('');
+    setActionError(null);
 
-    if (sourceType === 'custom' && customDb) {
-      const initialValues: Record<string, string | boolean> = {};
-      if (customPropLookup.statusProp && customPropLookup.statusProp.options[0]) {
-        initialValues[String(customPropLookup.statusProp.id)] =
-          customPropLookup.statusProp.options[0];
+    try {
+      if (sourceType === 'custom' && customDb) {
+        const initialValues: Record<string, string | boolean> = {};
+        if (customPropLookup.statusProp && customPropLookup.statusProp.options[0]) {
+          initialValues[String(customPropLookup.statusProp.id)] =
+            customPropLookup.statusProp.options[0];
+        }
+        if (customPropLookup.dateProp) {
+          initialValues[String(customPropLookup.dateProp.id)] = new Date()
+            .toISOString()
+            .slice(0, 10);
+        }
+        await createWorkspaceDbRow({
+          databaseId: customDb.id,
+          title,
+          values: initialValues,
+          createLinkedNote: true,
+        });
+      } else if (sourceType === 'tasks') {
+        await createTask({
+          title,
+          tag: 'Note Task',
+          priority: 'normal',
+          dueLabel: 'Today',
+          status: 'todo',
+        });
       }
-      if (customPropLookup.dateProp) {
-        initialValues[String(customPropLookup.dateProp.id)] = new Date()
-          .toISOString()
-          .slice(0, 10);
-      }
-      await createWorkspaceDbRow({
-        databaseId: customDb.id,
-        title,
-        values: initialValues,
-        createLinkedNote: true,
-      });
-    } else if (sourceType === 'tasks') {
-      await createTask({
-        title,
-        tag: 'Note Task',
-        priority: 'normal',
-        dueLabel: 'Today',
-        status: 'todo',
-      });
+      setNewRowTitle('');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to create item.');
+    }
+  };
+
+  const runMutation = async (fn: () => Promise<unknown>, fallbackMessage: string) => {
+    setActionError(null);
+    try {
+      await fn();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : fallbackMessage);
     }
   };
 
   const handleToggleItemDone = async (item: NormalizedItem) => {
-    if (sourceType === 'custom' && customDb && customPropLookup.boolProp) {
-      await updateWorkspaceDbRow({
-        databaseId: customDb.id,
-        rowId: item.id,
-        values: {
-          ...(item.rawValues ?? {}),
-          [String(customPropLookup.boolProp.id)]: !item.done,
-        },
-      });
-    } else if (sourceType === 'tasks') {
-      await updateTask({
-        id: item.id,
-        status: item.done ? 'todo' : 'done',
-      });
-    } else if (sourceType === 'assignments') {
-      await updateAssignment({
-        id: item.id,
-        status: item.done ? 'pending' : 'submitted',
-      });
-    }
+    await runMutation(async () => {
+      if (sourceType === 'custom' && customDb && customPropLookup.boolProp) {
+        await updateWorkspaceDbRow({
+          databaseId: customDb.id,
+          rowId: item.id,
+          values: {
+            ...(item.rawValues ?? {}),
+            [String(customPropLookup.boolProp.id)]: !item.done,
+          },
+        });
+      } else if (sourceType === 'tasks') {
+        await updateTask({
+          id: item.id,
+          status: item.done ? 'todo' : 'done',
+        });
+      } else if (sourceType === 'assignments') {
+        await updateAssignment({
+          id: item.id,
+          status: item.done ? 'pending' : 'submitted',
+        });
+      }
+    }, 'Failed to update item status.');
   };
 
   const handleMoveStatus = async (item: NormalizedItem, nextStatus: string) => {
-    if (sourceType === 'custom' && customDb && customPropLookup.statusProp) {
-      await updateWorkspaceDbRow({
-        databaseId: customDb.id,
-        rowId: item.id,
-        values: {
-          ...(item.rawValues ?? {}),
-          [String(customPropLookup.statusProp.id)]: nextStatus,
-        },
-      });
-    } else if (sourceType === 'tasks') {
-      const mapped =
-        nextStatus === 'Done' ? 'done' : nextStatus === 'In Progress' ? 'in_progress' : 'todo';
-      await updateTask({ id: item.id, status: mapped });
-    } else if (sourceType === 'assignments') {
-      const mapped =
-        nextStatus === 'Graded'
-          ? 'graded'
-          : nextStatus === 'Submitted'
-          ? 'submitted'
-          : 'pending';
-      await updateAssignment({ id: item.id, status: mapped });
-    }
+    await runMutation(async () => {
+      if (sourceType === 'custom' && customDb && customPropLookup.statusProp) {
+        await updateWorkspaceDbRow({
+          databaseId: customDb.id,
+          rowId: item.id,
+          values: {
+            ...(item.rawValues ?? {}),
+            [String(customPropLookup.statusProp.id)]: nextStatus,
+          },
+        });
+      } else if (sourceType === 'tasks') {
+        const mapped =
+          nextStatus === 'Done' ? 'done' : nextStatus === 'In Progress' ? 'in_progress' : 'todo';
+        await updateTask({ id: item.id, status: mapped });
+      } else if (sourceType === 'assignments') {
+        const mapped =
+          nextStatus === 'Graded'
+            ? 'graded'
+            : nextStatus === 'Submitted'
+            ? 'submitted'
+            : 'pending';
+        await updateAssignment({ id: item.id, status: mapped });
+      }
+    }, 'Failed to update item group.');
   };
 
   return (
@@ -352,23 +371,42 @@ export const WorkspaceDatabaseView: React.FC<WorkspaceDatabaseViewProps> = ({
         </div>
       </div>
 
+      {/* Action Error Banner */}
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded border border-error/50 bg-error/10 px-3 py-1.5 text-body-sm text-error flex items-center justify-between gap-2"
+        >
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-label-sm hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Add Property Inline Form (Custom DB) */}
       {addingProp && sourceType === 'custom' && customDb && (
         <form
           onSubmit={async (e) => {
             e.preventDefault();
             if (!newPropName.trim()) return;
-            await addWorkspaceDbProperty({
-              databaseId: customDb.id,
-              name: newPropName.trim(),
-              propType: newPropType,
-              options:
-                newPropType === 'select' || newPropType === 'status'
-                  ? ['To Do', 'In Progress', 'Done']
-                  : [],
-            });
-            setNewPropName('');
-            setAddingProp(false);
+            await runMutation(async () => {
+              await addWorkspaceDbProperty({
+                databaseId: customDb.id,
+                name: newPropName.trim(),
+                propType: newPropType,
+                options:
+                  newPropType === 'select' || newPropType === 'status'
+                    ? ['To Do', 'In Progress', 'Done']
+                    : [],
+              });
+              setNewPropName('');
+              setAddingProp(false);
+            }, 'Failed to add column.');
           }}
           className="flex flex-wrap items-center gap-2 rounded bg-surface-elevated border border-outline p-2.5"
         >
@@ -419,7 +457,12 @@ export const WorkspaceDatabaseView: React.FC<WorkspaceDatabaseViewProps> = ({
                       <button
                         type="button"
                         title={`Delete ${prop.name} column`}
-                        onClick={() => void deleteWorkspaceDbProperty(customDb.id, prop.id)}
+                        onClick={() =>
+                          void runMutation(
+                            () => deleteWorkspaceDbProperty(customDb.id, prop.id),
+                            'Failed to delete column.'
+                          )
+                        }
                         className="text-on-surface-muted/50 hover:text-error"
                       >
                         ×
@@ -447,11 +490,15 @@ export const WorkspaceDatabaseView: React.FC<WorkspaceDatabaseViewProps> = ({
                           onBlur={(e) => {
                             const next = e.target.value.trim();
                             if (next && next !== row.title) {
-                              void updateWorkspaceDbRow({
-                                databaseId: customDb.id,
-                                rowId: row.id,
-                                title: next,
-                              });
+                              void runMutation(
+                                () =>
+                                  updateWorkspaceDbRow({
+                                    databaseId: customDb.id,
+                                    rowId: row.id,
+                                    title: next,
+                                  }),
+                                'Failed to rename item.'
+                              );
                             }
                           }}
                           className="flex-1 bg-transparent border-0 p-0 text-body-sm text-on-surface focus:ring-0 focus:outline-none"
@@ -470,11 +517,15 @@ export const WorkspaceDatabaseView: React.FC<WorkspaceDatabaseViewProps> = ({
                     {customDb.properties.map((prop) => {
                       const val = row.values[String(prop.id)];
                       const updateCell = (nextVal: string | number | boolean | null) => {
-                        void updateWorkspaceDbRow({
-                          databaseId: customDb.id,
-                          rowId: row.id,
-                          values: { ...row.values, [String(prop.id)]: nextVal },
-                        });
+                        void runMutation(
+                          () =>
+                            updateWorkspaceDbRow({
+                              databaseId: customDb.id,
+                              rowId: row.id,
+                              values: { ...row.values, [String(prop.id)]: nextVal },
+                            }),
+                          'Failed to update cell.'
+                        );
                       };
                       return (
                         <td key={prop.id} className="py-2 px-3 min-w-[120px]">
@@ -526,7 +577,12 @@ export const WorkspaceDatabaseView: React.FC<WorkspaceDatabaseViewProps> = ({
                       <button
                         type="button"
                         aria-label="Delete row"
-                        onClick={() => void deleteWorkspaceDbRow(customDb.id, row.id)}
+                        onClick={() =>
+                          void runMutation(
+                            () => deleteWorkspaceDbRow(customDb.id, row.id),
+                            'Failed to delete row.'
+                          )
+                        }
                         className="text-on-surface-muted hover:text-error"
                       >
                         <AppIcon name="trash" size={14} />

@@ -17,6 +17,7 @@ import type {
   WorkspacePropType,
 } from '../../shared/types';
 import { getDb, getRawSqlite } from '../database/client';
+import { isBlockedExecutableAttachment } from '../security/validators';
 import {
   appSettings,
   attachments,
@@ -516,6 +517,9 @@ export function readAttachmentDataUrl(attachmentId: number): {
   const db = getDb();
   const row = db.select().from(attachments).where(eq(attachments.id, attachmentId)).get();
   if (!row) throw new Error('Attachment not found.');
+  if (isBlockedExecutableAttachment(row.fileName) || isBlockedExecutableAttachment(row.storedFileName)) {
+    throw new Error('Opening executable or script attachments directly is blocked for security.');
+  }
   const filePath = resolveAttachmentPath(row.storedFileName);
   if (!fs.existsSync(filePath)) {
     throw new Error('Attached file missing from local vault.');
@@ -537,6 +541,9 @@ export async function openAttachmentInOs(attachmentId: number): Promise<void> {
   const db = getDb();
   const row = db.select().from(attachments).where(eq(attachments.id, attachmentId)).get();
   if (!row) throw new Error('Attachment not found.');
+  if (isBlockedExecutableAttachment(row.fileName) || isBlockedExecutableAttachment(row.storedFileName)) {
+    throw new Error('Opening executable or script attachments directly is blocked for security.');
+  }
   const filePath = resolveAttachmentPath(row.storedFileName);
   if (!fs.existsSync(filePath)) {
     throw new Error('Attached file not found on disk.');

@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 const idSchema = z.number().int().positive();
@@ -217,7 +219,7 @@ export const saveNoteBlocksSchema = z.object({
         type: blockTypeSchema,
         indent: z.number().int().min(0).max(4).optional(),
         richText: z.array(richTextSegmentSchema).max(200),
-        props: z.record(z.unknown()).optional(),
+        props: z.record(z.string().max(80), z.unknown()).optional(),
       })
     )
     .max(500),
@@ -269,7 +271,7 @@ export const deleteWorkspaceDbPropSchema = z.object({
 export const createWorkspaceDbRowSchema = z.object({
   databaseId: idSchema,
   title: z.string().trim().min(1).max(180),
-  values: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  values: z.record(z.string().max(80), z.union([z.string().max(2000), z.number(), z.boolean(), z.null()])).optional(),
   createLinkedNote: z.boolean().optional(),
 });
 
@@ -277,7 +279,7 @@ export const updateWorkspaceDbRowSchema = z.object({
   databaseId: idSchema,
   rowId: idSchema,
   title: z.string().trim().min(1).max(180).optional(),
-  values: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  values: z.record(z.string().max(80), z.union([z.string().max(2000), z.number(), z.boolean(), z.null()])).optional(),
   linkedNoteId: idSchema.nullable().optional(),
 });
 
@@ -396,6 +398,73 @@ export const externalUrlSchema = z
   .string()
   .trim()
   .url()
-  .refine((u) => u.startsWith('https://') || u.startsWith('http://'), {
+  .refine((u) => {
+    try {
+      const parsed = new URL(u);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }, {
     message: 'Only HTTP/HTTPS URLs are permitted',
   });
+
+const DANGEROUS_ATTACHMENT_EXTENSIONS = new Set([
+  '.exe',
+  '.msi',
+  '.bat',
+  '.cmd',
+  '.ps1',
+  '.vbs',
+  '.vbe',
+  '.js',
+  '.jse',
+  '.wsf',
+  '.wsh',
+  '.scr',
+  '.com',
+  '.pif',
+  '.lnk',
+  '.reg',
+  '.hta',
+]);
+
+/** Rejects Windows executables/script launchers from OS shell execution. */
+export function isBlockedExecutableAttachment(fileName: string): boolean {
+  return DANGEROUS_ATTACHMENT_EXTENSIONS.has(path.extname(fileName).toLowerCase());
+}
+
+/** Verifies in-window navigation targets strictly match the dev server or packaged index.html. */
+export function isAllowedNavigationTarget(
+  targetUrl: string,
+  isDev: boolean,
+  indexHtmlPath: string
+): boolean {
+  try {
+    const parsed = new URL(targetUrl);
+    if (isDev) {
+      return parsed.origin === 'http://localhost:5173';
+    }
+    if (parsed.protocol !== 'file:' || parsed.hostname) {
+      return false;
+    }
+    const targetPath = path.resolve(fileURLToPath(parsed)).toLowerCase();
+    return targetPath === path.resolve(indexHtmlPath).toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+/** Ensures sensitive IPC calls originate only from the trusted app renderer frame. */
+export function isTrustedIpcSenderUrl(senderUrl: string | undefined): boolean {
+  if (!senderUrl) return false;
+  try {
+    const parsed = new URL(senderUrl);
+    if (parsed.origin === 'http://localhost:5173') {
+      return true;
+    }
+    return parsed.protocol === 'file:' && !parsed.hostname && parsed.pathname.toLowerCase().endsWith('/dist/index.html');
+  } catch {
+    return false;
+  }
+}

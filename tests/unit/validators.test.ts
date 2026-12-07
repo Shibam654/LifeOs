@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   createProjectSchema,
   createTaskSchema,
@@ -10,6 +12,9 @@ import {
   createWorkspaceDbRowSchema,
   sendAiMessageSchema,
   createAiMemorySchema,
+  isAllowedNavigationTarget,
+  isBlockedExecutableAttachment,
+  isTrustedIpcSenderUrl,
 } from '../../src/main/security/validators';
 
 describe('IPC Zod Security Validators', () => {
@@ -146,5 +151,28 @@ describe('IPC Zod Security Validators', () => {
     expect(() =>
       createAiMemorySchema.parse({ category: 'preference', fact: 'ok' })
     ).toThrow(); // min 3 chars
+  });
+
+  it('blocks navigation origin/UNC bypasses, untrusted IPC frames, and executable attachments', () => {
+    const indexHtml = path.resolve('D:/lifeos/dist/index.html');
+    const validFileUrl = pathToFileURL(indexHtml).href;
+
+    expect(isAllowedNavigationTarget('http://localhost:5173/notes', true, indexHtml)).toBe(true);
+    expect(isAllowedNavigationTarget('http://localhost:5173.evil.com/', true, indexHtml)).toBe(false);
+    expect(isAllowedNavigationTarget('http://localhost:51730/', true, indexHtml)).toBe(false);
+    expect(isAllowedNavigationTarget(validFileUrl, false, indexHtml)).toBe(true);
+    expect(isAllowedNavigationTarget('file://attacker-smb/share/index.html', false, indexHtml)).toBe(false);
+    expect(isAllowedNavigationTarget('file:///C:/Windows/win.ini', false, indexHtml)).toBe(false);
+
+    expect(isTrustedIpcSenderUrl('http://localhost:5173/')).toBe(true);
+    expect(isTrustedIpcSenderUrl(validFileUrl)).toBe(true);
+    expect(isTrustedIpcSenderUrl('https://evil.example.com')).toBe(false);
+    expect(isTrustedIpcSenderUrl('file://remote-host/dist/index.html')).toBe(false);
+
+    expect(isBlockedExecutableAttachment('payload.exe')).toBe(true);
+    expect(isBlockedExecutableAttachment('run.ps1')).toBe(true);
+    expect(isBlockedExecutableAttachment('shortcut.LNK')).toBe(true);
+    expect(isBlockedExecutableAttachment('architecture.pdf')).toBe(false);
+    expect(isBlockedExecutableAttachment('diagram.png')).toBe(false);
   });
 });

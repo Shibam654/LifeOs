@@ -14,6 +14,7 @@ import { closeDatabase } from './database/client';
 import { runMigrations } from './database/migrate';
 import { seedDatabaseIfEmpty } from './database/seed';
 import { registerIpcHandlers } from './ipc';
+import { isAllowedNavigationTarget } from './security/validators';
 import { getSettings } from './services/settingsService';
 
 let mainWindow: BrowserWindow | null = null;
@@ -201,9 +202,9 @@ function createWindow(): void {
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
   const isDev = process.env.NODE_ENV === 'development';
-  const allowedOrigin = isDev ? 'http://localhost:5173' : 'file://';
+  const indexHtml = path.resolve(__dirname, '../../dist/index.html');
   mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
-    if (!targetUrl.startsWith(allowedOrigin)) {
+    if (!isAllowedNavigationTarget(targetUrl, isDev, indexHtml)) {
       event.preventDefault();
       appendMainLog(`Blocked unexpected navigation to ${targetUrl}`);
     }
@@ -212,7 +213,6 @@ function createWindow(): void {
   if (isDev) {
     void mainWindow.loadURL('http://localhost:5173');
   } else {
-    const indexHtml = path.resolve(__dirname, '../../dist/index.html');
     void mainWindow.loadFile(indexHtml);
   }
 

@@ -21,6 +21,7 @@ import {
   deleteWorkspaceDbRow,
   getAttachmentsDir,
   listAllNotesDtos,
+  openAttachmentInOs,
   readAttachmentDataUrl,
   saveNoteBlocks,
   updateWorkspaceDbRow,
@@ -158,5 +159,28 @@ describe('Notion Workspace Persistence, Backlinks, DB Views & Attachment Securit
     // Because resolveAttachmentPath strips directory via path.basename and enforces vault containment,
     // '../secret.txt' resolves inside attachments/ (not parent dir) and throws 'missing from local vault'
     expect(() => readAttachmentDataUrl(traversalAtt.id)).toThrow(/missing from local vault/i);
+  });
+
+  it('blocks direct OS shell launch of dangerous executable or script attachments', async () => {
+    const db = getDb();
+    const now = new Date().toISOString();
+    const vaultDir = getAttachmentsDir();
+    fs.writeFileSync(path.join(vaultDir, 'evil.ps1'), 'Write-Output "nope"', 'utf8');
+
+    const psAtt = db
+      .insert(attachments)
+      .values({
+        noteId: null,
+        fileName: 'evil.ps1',
+        storedFileName: 'evil.ps1',
+        mimeType: 'application/octet-stream',
+        byteSize: 19,
+        kind: 'file',
+        createdAt: now,
+      })
+      .returning()
+      .get();
+
+    await expect(openAttachmentInOs(psAtt.id)).rejects.toThrow(/blocked for security/i);
   });
 });

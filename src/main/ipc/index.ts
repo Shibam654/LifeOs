@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { asc, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '../database/client';
@@ -59,6 +59,7 @@ import {
   updateTaskSchema,
   updateWorkspaceDbRowSchema,
   updateWorkspaceDbSchema,
+  isTrustedIpcSenderUrl,
 } from '../security/validators';
 import {
   type AiDirectAction,
@@ -183,6 +184,12 @@ function listAllConversations(): AiConversationDTO[] {
   const db = getDb();
   const convs = db.select().from(aiConversations).orderBy(desc(aiConversations.updatedAt)).all();
   return convs.map((c) => getConversationDto(c.id));
+}
+
+function assertTrustedSender(event: IpcMainInvokeEvent): void {
+  if (!isTrustedIpcSenderUrl(event.senderFrame?.url)) {
+    throw new Error('Blocked IPC request from untrusted frame.');
+  }
 }
 
 export interface RegisterIpcOptions {
@@ -674,13 +681,15 @@ export function registerIpcHandlers(
     db.delete(notes).where(eq(notes.id, id)).run();
   });
 
-  ipcMain.handle('attachments:pick', async (_e, raw) => {
+  ipcMain.handle('attachments:pick', async (e, raw) => {
+    assertTrustedSender(e);
     const input = pickAttachmentSchema.parse(raw ?? {});
     return pickAndSaveAttachment(input.noteId ?? null, input.filterMode);
   });
 
-  ipcMain.handle('attachments:readDataUrl', (_e, rawId) => {
+  ipcMain.handle('attachments:readDataUrl', (e, rawId) => {
     try {
+      assertTrustedSender(e);
       const id = positiveIdSchema.parse(rawId);
       const data = readAttachmentDataUrl(id);
       return { ok: true, data };
@@ -689,8 +698,9 @@ export function registerIpcHandlers(
     }
   });
 
-  ipcMain.handle('attachments:openOs', async (_e, rawId) => {
+  ipcMain.handle('attachments:openOs', async (e, rawId) => {
     try {
+      assertTrustedSender(e);
       const id = positiveIdSchema.parse(rawId);
       await openAttachmentInOs(id);
       return { ok: true };
@@ -1362,7 +1372,8 @@ function buildExecutedProposalJson(
   });
 
   // Settings & Desktop OS
-  ipcMain.handle('settings:update', (_e, raw) => {
+  ipcMain.handle('settings:update', (e, raw) => {
+    assertTrustedSender(e);
     const input = updateSettingsSchema.parse(raw);
     return updateSettings(input, onShortcutChanged);
   });
@@ -1396,7 +1407,8 @@ function buildExecutedProposalJson(
     showDesktopNotification(input.title, input.body);
   });
 
-  ipcMain.handle('desktop:openExternal', async (_e, rawUrl) => {
+  ipcMain.handle('desktop:openExternal', async (e, rawUrl) => {
+    assertTrustedSender(e);
     const url = externalUrlSchema.parse(rawUrl);
     await shell.openExternal(url);
   });
