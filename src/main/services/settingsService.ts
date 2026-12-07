@@ -34,6 +34,12 @@ interface StoredDesktopSettings {
   voiceAutoSpeak: boolean;
   weeklyStudyMinutes: number;
   focusSessionMinutes: number;
+  widgetEnabled: boolean;
+  widgetAlwaysOnTop: boolean;
+  widgetStartWithApp: boolean;
+  widgetRememberPosition: boolean;
+  widgetX: number | null;
+  widgetY: number | null;
 }
 
 const DEFAULT_SETTINGS: StoredDesktopSettings = {
@@ -64,6 +70,12 @@ const DEFAULT_SETTINGS: StoredDesktopSettings = {
   voiceAutoSpeak: true,
   weeklyStudyMinutes: 870, // 14.5 hrs
   focusSessionMinutes: 90,
+  widgetEnabled: true,
+  widgetAlwaysOnTop: true,
+  widgetStartWithApp: true,
+  widgetRememberPosition: true,
+  widgetX: null,
+  widgetY: null,
 };
 
 const DEPRECATED_MODELS = new Set([
@@ -120,6 +132,12 @@ export function getSettings(): AppSettingsDTO {
     voiceAutoSpeak: s.get('voiceAutoSpeak'),
     weeklyStudyMinutes: s.get('weeklyStudyMinutes'),
     focusSessionMinutes: s.get('focusSessionMinutes'),
+    widgetEnabled: s.get('widgetEnabled') ?? true,
+    widgetAlwaysOnTop: s.get('widgetAlwaysOnTop') ?? true,
+    widgetStartWithApp: s.get('widgetStartWithApp') ?? true,
+    widgetRememberPosition: s.get('widgetRememberPosition') ?? true,
+    widgetX: s.get('widgetX') ?? null,
+    widgetY: s.get('widgetY') ?? null,
   };
 }
 
@@ -180,6 +198,14 @@ export function updateSettings(
   if (input.voiceAutoSpeak !== undefined) s.set('voiceAutoSpeak', input.voiceAutoSpeak);
   if (input.weeklyStudyMinutes !== undefined) s.set('weeklyStudyMinutes', input.weeklyStudyMinutes);
   if (input.focusSessionMinutes !== undefined) s.set('focusSessionMinutes', input.focusSessionMinutes);
+  if (input.widgetEnabled !== undefined) s.set('widgetEnabled', input.widgetEnabled);
+  if (input.widgetAlwaysOnTop !== undefined) s.set('widgetAlwaysOnTop', input.widgetAlwaysOnTop);
+  if (input.widgetStartWithApp !== undefined) s.set('widgetStartWithApp', input.widgetStartWithApp);
+  if (input.widgetRememberPosition !== undefined) {
+    s.set('widgetRememberPosition', input.widgetRememberPosition);
+  }
+  if (input.widgetX !== undefined) s.set('widgetX', input.widgetX);
+  if (input.widgetY !== undefined) s.set('widgetY', input.widgetY);
 
   if (input.quickAddShortcut !== undefined && input.quickAddShortcut !== s.get('quickAddShortcut')) {
     s.set('quickAddShortcut', input.quickAddShortcut);

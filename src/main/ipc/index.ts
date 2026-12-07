@@ -60,6 +60,7 @@ import {
   updateWorkspaceDbRowSchema,
   updateWorkspaceDbSchema,
   isTrustedIpcSenderUrl,
+  navRouteSchema,
 } from '../security/validators';
 import {
   type AiDirectAction,
@@ -116,6 +117,7 @@ import type {
   AiProposal,
   EventDTO,
   LifeOSBootstrapData,
+  NavRoute,
   TaskDTO,
 } from '../../shared/types';
 
@@ -192,6 +194,14 @@ function assertTrustedSender(event: IpcMainInvokeEvent): void {
   }
 }
 
+function broadcastDataChanged(): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send('desktop:dataChanged');
+    }
+  }
+}
+
 export interface RegisterIpcOptions {
   onShortcutChanged: (shortcut: string) => void;
   getShortcutStatus?: () => {
@@ -200,6 +210,12 @@ export interface RegisterIpcOptions {
     shortcutError?: string;
   };
   triggerQuickAdd?: () => void;
+  onShowWidget?: () => void;
+  onHideWidget?: () => void;
+  onMinimizeWidget?: () => void;
+  onToggleWidgetAlwaysOnTop?: () => boolean;
+  onOpenMainApp?: (route?: NavRoute) => void;
+  onSettingsUpdated?: () => void;
 }
 
 export function registerIpcHandlers(
@@ -289,7 +305,7 @@ export function registerIpcHandlers(
     const input = createTaskSchema.parse(raw);
     const nowIso = new Date().toISOString();
     const status = input.status ?? 'todo';
-    return db
+    const created = db
       .insert(tasks)
       .values({
         projectId: input.projectId ?? null,
@@ -305,6 +321,8 @@ export function registerIpcHandlers(
       })
       .returning()
       .get();
+    broadcastDataChanged();
+    return created;
   });
 
   ipcMain.handle('tasks:update', (_e, raw) => {
@@ -317,7 +335,7 @@ export function registerIpcHandlers(
         ? existing.completedAt ?? new Date().toISOString()
         : null;
 
-    return db
+    const updated = db
       .update(tasks)
       .set({
         projectId: input.projectId !== undefined ? input.projectId : existing.projectId,
@@ -333,11 +351,14 @@ export function registerIpcHandlers(
       .where(eq(tasks.id, input.id))
       .returning()
       .get();
+    broadcastDataChanged();
+    return updated;
   });
 
   ipcMain.handle('tasks:delete', (_e, rawId) => {
     const id = positiveIdSchema.parse(rawId);
     db.delete(tasks).where(eq(tasks.id, id)).run();
+    broadcastDataChanged();
   });
 
   // Goals
@@ -460,7 +481,9 @@ export function registerIpcHandlers(
       })
       .returning()
       .get();
-    return mapEventRow(row);
+    const mapped = mapEventRow(row);
+    broadcastDataChanged();
+    return mapped;
   });
 
   ipcMain.handle('events:update', (_e, raw) => {
@@ -483,12 +506,15 @@ export function registerIpcHandlers(
       .where(eq(events.id, input.id))
       .returning()
       .get();
-    return mapEventRow(row);
+    const mapped = mapEventRow(row);
+    broadcastDataChanged();
+    return mapped;
   });
 
   ipcMain.handle('events:delete', (_e, rawId) => {
     const id = positiveIdSchema.parse(rawId);
     db.delete(events).where(eq(events.id, id)).run();
+    broadcastDataChanged();
   });
 
   ipcMain.handle('events:autoSchedule', async (_e, rawDateIso) => {
@@ -1132,6 +1158,7 @@ function buildExecutedProposalJson(
         .where(eq(aiMessages.id, messageId))
         .run();
 
+      broadcastDataChanged();
       return {
         ok: true,
         data: {
@@ -1350,6 +1377,7 @@ function buildExecutedProposalJson(
     try {
       const input = liveVoiceConfirmActionSchema.parse(raw);
       const updated = confirmLiveVoiceAction(input.sessionId, input.turnId, input.approved);
+      broadcastDataChanged();
       return { ok: true, data: updated };
     } catch (err) {
       return {
@@ -1375,7 +1403,10 @@ function buildExecutedProposalJson(
   ipcMain.handle('settings:update', (e, raw) => {
     assertTrustedSender(e);
     const input = updateSettingsSchema.parse(raw);
-    return updateSettings(input, onShortcutChanged);
+    const updated = updateSettings(input, onShortcutChanged);
+    options.onSettingsUpdated?.();
+    broadcastDataChanged();
+    return updated;
   });
 
   ipcMain.handle('settings:systemStatus', () => {
@@ -1411,5 +1442,34 @@ function buildExecutedProposalJson(
     assertTrustedSender(e);
     const url = externalUrlSchema.parse(rawUrl);
     await shell.openExternal(url);
+  });
+
+  // Desktop Companion Widget controls
+  ipcMain.handle('widget:show', (e) => {
+    assertTrustedSender(e);
+    options.onShowWidget?.();
+  });
+
+  ipcMain.handle('widget:hide', (e) => {
+    assertTrustedSender(e);
+    options.onHideWidget?.();
+  });
+
+  ipcMain.handle('widget:minimize', (e) => {
+    assertTrustedSender(e);
+    options.onMinimizeWidget?.();
+  });
+
+  ipcMain.handle('widget:toggleAlwaysOnTop', (e) => {
+    assertTrustedSender(e);
+    const nextPin = options.onToggleWidgetAlwaysOnTop?.() ?? false;
+    broadcastDataChanged();
+    return nextPin;
+  });
+
+  ipcMain.handle('widget:openMainApp', (e, rawRoute) => {
+    assertTrustedSender(e);
+    const parsedRoute = rawRoute !== undefined ? navRouteSchema.parse(rawRoute) : undefined;
+    options.onOpenMainApp?.(parsedRoute);
   });
 }

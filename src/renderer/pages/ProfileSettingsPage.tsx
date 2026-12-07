@@ -76,6 +76,14 @@ export const ProfileSettingsPage: React.FC = () => {
   const [obsidianDarkModeLock, setObsidianDarkModeLock] = useState(
     settings?.obsidianDarkModeLock ?? true
   );
+  const [widgetEnabled, setWidgetEnabled] = useState(settings?.widgetEnabled ?? true);
+  const [widgetAlwaysOnTop, setWidgetAlwaysOnTop] = useState(settings?.widgetAlwaysOnTop ?? true);
+  const [widgetStartWithApp, setWidgetStartWithApp] = useState(
+    settings?.widgetStartWithApp ?? true
+  );
+  const [widgetRememberPosition, setWidgetRememberPosition] = useState(
+    settings?.widgetRememberPosition ?? true
+  );
   const [geminiModel, setGeminiModel] = useState(
     settings?.geminiModel ?? 'gemini-3.5-flash-lite'
   );
@@ -138,6 +146,10 @@ export const ProfileSettingsPage: React.FC = () => {
     setElevenModel(settings.elevenLabsModel);
     setWindowsVoiceName(settings.windowsVoiceName ?? '');
     setVoiceAutoSpeak(settings.voiceAutoSpeak);
+    setWidgetEnabled(settings.widgetEnabled ?? true);
+    setWidgetAlwaysOnTop(settings.widgetAlwaysOnTop ?? true);
+    setWidgetStartWithApp(settings.widgetStartWithApp ?? true);
+    setWidgetRememberPosition(settings.widgetRememberPosition ?? true);
   }, [settings]);
 
   useEffect(() => {
@@ -514,6 +526,10 @@ export const ProfileSettingsPage: React.FC = () => {
         elevenLabsModel: elevenModel,
         windowsVoiceName: windowsVoiceName.trim(),
         voiceAutoSpeak,
+        widgetEnabled,
+        widgetAlwaysOnTop,
+        widgetStartWithApp,
+        widgetRememberPosition,
       });
       await refreshSystemStatus();
 
@@ -1233,6 +1249,154 @@ export const ProfileSettingsPage: React.FC = () => {
                   className="rounded bg-surface border-outline-purple text-primary focus:ring-primary-bright"
                 />
               </label>
+
+              {/* Desktop Companion Widget Controls */}
+              <div className="pt-4 pb-2 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <span className="font-title text-title-md text-on-surface">
+                      Desktop Companion Widget
+                    </span>
+                    <p className="font-body text-body-sm text-on-surface-muted">
+                      Floating Windows desktop task &amp; progress widget synced live with LifeOS
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      className="!px-3 !py-1 text-label-sm"
+                      disabled={!widgetEnabled}
+                      onClick={() => void lifeosApi.showWidget()}
+                    >
+                      Show Widget
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      className="!px-3 !py-1 text-label-sm"
+                      onClick={() => void lifeosApi.hideWidget()}
+                    >
+                      Hide
+                    </Button>
+                  </div>
+                </div>
+
+                <label className="py-2 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span className="font-body text-body-sm text-on-surface">
+                      Enable Desktop Widget
+                    </span>
+                    <p className="font-body text-body-sm text-on-surface-muted">
+                      Allow the floating LifeOS widget window on your Windows desktop
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    aria-label="Enable Desktop Widget"
+                    checked={widgetEnabled}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setWidgetEnabled(next);
+                      void updateSettings({ widgetEnabled: next }).then(() => {
+                        if (next) void lifeosApi.showWidget();
+                        setToggleNotice({
+                          tone: 'success',
+                          text: next
+                            ? 'Desktop Companion Widget enabled.'
+                            : 'Desktop Companion Widget disabled and hidden.',
+                        });
+                      });
+                    }}
+                    className="rounded bg-surface border-outline-purple text-primary focus:ring-primary-bright"
+                  />
+                </label>
+
+                <label className="py-2 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span className="font-body text-body-sm text-on-surface">
+                      Always on Top
+                    </span>
+                    <p className="font-body text-body-sm text-on-surface-muted">
+                      Keep the floating widget visible above other desktop windows
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    aria-label="Widget Always on Top"
+                    checked={widgetAlwaysOnTop}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setWidgetAlwaysOnTop(next);
+                      void updateSettings({ widgetAlwaysOnTop: next }).then(() => {
+                        setToggleNotice({
+                          tone: 'success',
+                          text: next
+                            ? 'Widget pinned always-on-top.'
+                            : 'Widget always-on-top unpinned.',
+                        });
+                      });
+                    }}
+                    className="rounded bg-surface border-outline-purple text-primary focus:ring-primary-bright"
+                  />
+                </label>
+
+                <label className="py-2 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span className="font-body text-body-sm text-on-surface">
+                      Start Widget When LifeOS Launches
+                    </span>
+                    <p className="font-body text-body-sm text-on-surface-muted">
+                      Automatically open the floating widget whenever LifeOS starts
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    aria-label="Start Widget When LifeOS Launches"
+                    checked={widgetStartWithApp}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setWidgetStartWithApp(next);
+                      void updateSettings({ widgetStartWithApp: next }).then(() => {
+                        setToggleNotice({
+                          tone: 'success',
+                          text: next
+                            ? 'Widget will start automatically with LifeOS.'
+                            : 'Widget will stay hidden until opened manually.',
+                        });
+                      });
+                    }}
+                    className="rounded bg-surface border-outline-purple text-primary focus:ring-primary-bright"
+                  />
+                </label>
+
+                <label className="py-2 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span className="font-body text-body-sm text-on-surface">
+                      Remember Widget Position
+                    </span>
+                    <p className="font-body text-body-sm text-on-surface-muted">
+                      Restore the widget to its last dragged screen coordinates
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    aria-label="Remember Widget Position"
+                    checked={widgetRememberPosition}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setWidgetRememberPosition(next);
+                      void updateSettings({ widgetRememberPosition: next }).then(() => {
+                        setToggleNotice({
+                          tone: 'success',
+                          text: next
+                            ? 'Widget position memory enabled.'
+                            : 'Widget position memory disabled (uses top-right default).',
+                        });
+                      });
+                    }}
+                    className="rounded bg-surface border-outline-purple text-primary focus:ring-primary-bright"
+                  />
+                </label>
+              </div>
             </div>
 
             {toggleNotice && (

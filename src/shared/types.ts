@@ -325,6 +325,12 @@ export interface AppSettingsDTO {
   voiceAutoSpeak: boolean;
   weeklyStudyMinutes: number;
   focusSessionMinutes: number;
+  widgetEnabled: boolean;
+  widgetAlwaysOnTop: boolean;
+  widgetStartWithApp: boolean;
+  widgetRememberPosition: boolean;
+  widgetX: number | null;
+  widgetY: number | null;
 }
 
 export type LiveVoiceConnectionState =

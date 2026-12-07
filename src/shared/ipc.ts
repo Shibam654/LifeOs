@@ -15,6 +15,7 @@ import type {
   LiveVoiceConnectionState,
   LiveVoicePendingAction,
   LiveVoiceSessionDTO,
+  NavRoute,
   NoteBlockProps,
   NoteDTO,
   ProjectDTO,
@@ -266,6 +267,12 @@ export interface UpdateSettingsInput {
   voiceAutoSpeak?: boolean;
   weeklyStudyMinutes?: number;
   focusSessionMinutes?: number;
+  widgetEnabled?: boolean;
+  widgetAlwaysOnTop?: boolean;
+  widgetStartWithApp?: boolean;
+  widgetRememberPosition?: boolean;
+  widgetX?: number | null;
+  widgetY?: number | null;
 }
 
 export interface SendAiMessageInput {
@@ -496,4 +503,13 @@ export interface LifeOSApi {
   notify(title: string, body: string): Promise<void>;
   openExternalUrl(url: string): Promise<void>;
   onQuickAddShortcut(callback: () => void): () => void;
+
+  // Desktop Companion Widget & Cross-Window Sync
+  showWidget(): Promise<void>;
+  hideWidget(): Promise<void>;
+  minimizeWidget(): Promise<void>;
+  toggleWidgetAlwaysOnTop(): Promise<boolean>;
+  openMainApp(route?: NavRoute): Promise<void>;
+  onDataChanged(callback: () => void): () => void;
+  onNavigateRoute(callback: (route: NavRoute) => void): () => void;
 }

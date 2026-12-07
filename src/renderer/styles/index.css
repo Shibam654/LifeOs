@@ -45,6 +45,14 @@
     transition: background-color 180ms ease-out;
   }
 
+  html[data-widget='true'],
+  html[data-widget='true'] body,
+  html[data-widget='true'] #root {
+    background-color: transparent !important;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
   /* Custom Obsidian Violet scrollbars for Windows desktop */
   ::-webkit-scrollbar {
     width: 8px;

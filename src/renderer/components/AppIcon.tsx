@@ -18,6 +18,7 @@ import {
   User,
   X,
   Pause,
+  Pin,
   Check,
   RotateCcw,
   KeyRound,
@@ -26,6 +27,7 @@ import {
   Mic,
   Volume2,
   VolumeX,
+  Settings,
   Square,
 } from 'lucide-react';
 
@@ -56,6 +58,8 @@ export type StitchIconName =
   | 'mic'
   | 'volume_up'
   | 'volume_off'
+  | 'pin'
+  | 'settings'
   | 'stop';
 
 interface AppIconProps {
@@ -127,6 +131,10 @@ export const AppIcon: React.FC<AppIconProps> = ({
       return <Volume2 size={size} strokeWidth={strokeWidth} className={className} />;
     case 'volume_off':
       return <VolumeX size={size} strokeWidth={strokeWidth} className={className} />;
+    case 'pin':
+      return <Pin size={size} strokeWidth={strokeWidth} fill={fillColor} className={className} />;
+    case 'settings':
+      return <Settings size={size} strokeWidth={strokeWidth} className={className} />;
     case 'stop':
       return <Square size={size} strokeWidth={strokeWidth} fill="currentColor" className={className} />;
   }

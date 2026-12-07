@@ -6,6 +6,7 @@ import {
   Menu,
   Tray,
   nativeImage,
+  screen,
   session,
 } from 'electron';
 import path from 'node:path';
@@ -15,10 +16,14 @@ import { runMigrations } from './database/migrate';
 import { seedDatabaseIfEmpty } from './database/seed';
 import { registerIpcHandlers } from './ipc';
 import { isAllowedNavigationTarget } from './security/validators';
-import { getSettings } from './services/settingsService';
+import { getSettings, updateSettings } from './services/settingsService';
+import type { NavRoute } from '../shared/types';
 
 let mainWindow: BrowserWindow | null = null;
+let widgetWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
+let isQuitting = false;
+let widgetMoveTimer: NodeJS.Timeout | null = null;
 
 function appendMainLog(message: string): void {
   try {
@@ -133,9 +138,20 @@ function createTray(): void {
     {
       label: 'Open LifeOS',
       click: () => {
-        if (!mainWindow) return;
-        mainWindow.show();
-        mainWindow.focus();
+        openMainWindow();
+      },
+    },
+    {
+      label: 'Show / Toggle Desktop Widget',
+      click: () => {
+        if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
+          widgetWindow.hide();
+        } else {
+          if (!getSettings().widgetEnabled) {
+            updateSettings({ widgetEnabled: true });
+          }
+          createOrShowWidgetWindow();
+        }
       },
     },
     {
@@ -143,7 +159,7 @@ function createTray(): void {
       click: focusMainAndTriggerQuickAdd,
     },
     {
-      label: 'Hide Window',
+      label: 'Hide Main Window',
       click: () => {
         mainWindow?.hide();
       },
@@ -152,15 +168,161 @@ function createTray(): void {
     {
       label: 'Quit LifeOS',
       click: () => {
+        isQuitting = true;
         app.quit();
       },
     },
   ]);
   tray.setContextMenu(contextMenu);
   tray.on('double-click', () => {
-    if (!mainWindow) return;
-    mainWindow.show();
-    mainWindow.focus();
+    openMainWindow();
+  });
+}
+
+function openMainWindow(route?: NavRoute): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+  }
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  if (route) {
+    if (mainWindow.webContents.isLoading()) {
+      mainWindow.webContents.once('did-finish-load', () => {
+        mainWindow?.webContents.send('desktop:navigate', route);
+      });
+    } else {
+      mainWindow.webContents.send('desktop:navigate', route);
+    }
+  }
+}
+
+function resolveWidgetInitialPosition(width: number, height: number): { x: number; y: number } {
+  const settings = getSettings();
+  if (
+    settings.widgetRememberPosition &&
+    typeof settings.widgetX === 'number' &&
+    typeof settings.widgetY === 'number'
+  ) {
+    const savedRect = { x: settings.widgetX, y: settings.widgetY, width, height };
+    const matched = screen.getDisplayMatching(savedRect);
+    const area = matched.workArea;
+    const withinX = savedRect.x >= area.x - 40 && savedRect.x <= area.x + area.width - 120;
+    const withinY = savedRect.y >= area.y - 20 && savedRect.y <= area.y + area.height - 120;
+    if (withinX && withinY) {
+      return { x: savedRect.x, y: savedRect.y };
+    }
+  }
+  const primary = screen.getPrimaryDisplay().workArea;
+  return {
+    x: primary.x + primary.width - width - 28,
+    y: primary.y + 28,
+  };
+}
+
+function syncWidgetWithSettings(): void {
+  const settings = getSettings();
+  if (!settings.widgetEnabled) {
+    if (widgetWindow && !widgetWindow.isDestroyed()) {
+      widgetWindow.hide();
+    }
+    return;
+  }
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.setAlwaysOnTop(settings.widgetAlwaysOnTop, 'floating');
+  }
+}
+
+function createOrShowWidgetWindow(): void {
+  const settings = getSettings();
+  if (!settings.widgetEnabled) {
+    return;
+  }
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.setAlwaysOnTop(settings.widgetAlwaysOnTop, 'floating');
+    if (widgetWindow.isMinimized()) widgetWindow.restore();
+    widgetWindow.show();
+    widgetWindow.focus();
+    return;
+  }
+
+  const width = 440;
+  const height = 670;
+  const { x, y } = resolveWidgetInitialPosition(width, height);
+  const iconPath = resolveAssetPath('icon.ico');
+
+  widgetWindow = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    minWidth: 380,
+    minHeight: 520,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    resizable: true,
+    skipTaskbar: false,
+    hasShadow: false,
+    show: false,
+    alwaysOnTop: settings.widgetAlwaysOnTop,
+    title: 'LifeOS Desktop Companion',
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+    },
+  });
+
+  if (settings.widgetAlwaysOnTop) {
+    widgetWindow.setAlwaysOnTop(true, 'floating');
+  }
+
+  widgetWindow.once('ready-to-show', () => {
+    widgetWindow?.show();
+  });
+
+  widgetWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
+  const isDev = process.env.NODE_ENV === 'development';
+  const indexHtml = path.resolve(__dirname, '../../dist/index.html');
+  widgetWindow.webContents.on('will-navigate', (event, targetUrl) => {
+    if (!isAllowedNavigationTarget(targetUrl, isDev, indexHtml)) {
+      event.preventDefault();
+      appendMainLog(`Blocked unexpected widget navigation to ${targetUrl}`);
+    }
+  });
+
+  if (isDev) {
+    void widgetWindow.loadURL('http://localhost:5173/?mode=widget');
+  } else {
+    void widgetWindow.loadFile(indexHtml, { query: { mode: 'widget' } });
+  }
+
+  widgetWindow.on('moved', () => {
+    if (!widgetWindow || widgetWindow.isDestroyed()) return;
+    if (!getSettings().widgetRememberPosition) return;
+    if (widgetMoveTimer) clearTimeout(widgetMoveTimer);
+    widgetMoveTimer = setTimeout(() => {
+      if (!widgetWindow || widgetWindow.isDestroyed()) return;
+      const [nextX, nextY] = widgetWindow.getPosition();
+      updateSettings({ widgetX: nextX, widgetY: nextY });
+    }, 250);
+  });
+
+  widgetWindow.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      widgetWindow?.hide();
+    }
+  });
+
+  widgetWindow.on('closed', () => {
+    widgetWindow = null;
   });
 }
 
@@ -218,6 +380,11 @@ function createWindow(): void {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+    if (!widgetWindow || widgetWindow.isDestroyed() || !widgetWindow.isVisible()) {
+      isQuitting = true;
+      widgetWindow?.destroy();
+      app.quit();
+    }
   });
 }
 
@@ -226,11 +393,7 @@ if (!gotSingleInstanceLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
-    }
+    openMainWindow();
   });
 
   app.whenReady().then(() => {
@@ -252,6 +415,40 @@ if (!gotSingleInstanceLock) {
         },
         getShortcutStatus: () => shortcutStatus,
         triggerQuickAdd: focusMainAndTriggerQuickAdd,
+        onShowWidget: () => {
+          if (!getSettings().widgetEnabled) {
+            updateSettings({ widgetEnabled: true });
+          }
+          createOrShowWidgetWindow();
+        },
+        onHideWidget: () => {
+          if (widgetWindow && !widgetWindow.isDestroyed()) {
+            widgetWindow.hide();
+          }
+          if (!mainWindow || mainWindow.isDestroyed()) {
+            isQuitting = true;
+            widgetWindow?.destroy();
+            app.quit();
+          }
+        },
+        onMinimizeWidget: () => {
+          widgetWindow?.minimize();
+        },
+        onToggleWidgetAlwaysOnTop: () => {
+          const current = getSettings().widgetAlwaysOnTop;
+          const next = !current;
+          updateSettings({ widgetAlwaysOnTop: next });
+          if (widgetWindow && !widgetWindow.isDestroyed()) {
+            widgetWindow.setAlwaysOnTop(next, 'floating');
+          }
+          return next;
+        },
+        onOpenMainApp: (route) => {
+          openMainWindow(route);
+        },
+        onSettingsUpdated: () => {
+          syncWidgetWithSettings();
+        },
       });
 
       createWindow();
@@ -259,6 +456,9 @@ if (!gotSingleInstanceLock) {
 
       const settings = getSettings();
       registerGlobalQuickAddShortcut(settings.quickAddShortcut);
+      if (settings.widgetEnabled && settings.widgetStartWithApp) {
+        createOrShowWidgetWindow();
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.stack || err.message : String(err);
       appendMainLog(`Startup error: ${msg}`);
@@ -268,6 +468,7 @@ if (!gotSingleInstanceLock) {
   });
 
   app.on('before-quit', () => {
+    isQuitting = true;
     globalShortcut.unregisterAll();
     closeDatabase();
   });

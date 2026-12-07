@@ -158,9 +158,11 @@ describe('IPC Zod Security Validators', () => {
     const validFileUrl = pathToFileURL(indexHtml).href;
 
     expect(isAllowedNavigationTarget('http://localhost:5173/notes', true, indexHtml)).toBe(true);
+    expect(isAllowedNavigationTarget('http://localhost:5173/?mode=widget', true, indexHtml)).toBe(true);
     expect(isAllowedNavigationTarget('http://localhost:5173.evil.com/', true, indexHtml)).toBe(false);
     expect(isAllowedNavigationTarget('http://localhost:51730/', true, indexHtml)).toBe(false);
     expect(isAllowedNavigationTarget(validFileUrl, false, indexHtml)).toBe(true);
+    expect(isAllowedNavigationTarget(`${validFileUrl}?mode=widget`, false, indexHtml)).toBe(true);
     expect(isAllowedNavigationTarget('file://attacker-smb/share/index.html', false, indexHtml)).toBe(false);
     expect(isAllowedNavigationTarget('file:///C:/Windows/win.ini', false, indexHtml)).toBe(false);
 

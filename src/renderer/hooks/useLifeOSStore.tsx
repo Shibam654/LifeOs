@@ -209,6 +209,19 @@ export const LifeOSProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   useEffect(() => {
+    const unsubData = lifeosApi.onDataChanged(() => {
+      void reload();
+    });
+    const unsubNav = lifeosApi.onNavigateRoute((nextRoute) => {
+      setRoute(nextRoute);
+    });
+    return () => {
+      unsubData();
+      unsubNav();
+    };
+  }, [reload]);
+
+  useEffect(() => {
     const lock = data?.settings?.obsidianDarkModeLock ?? true;
     document.documentElement.dataset.theme = lock ? 'obsidian' : 'midnight';
   }, [data?.settings?.obsidianDarkModeLock]);

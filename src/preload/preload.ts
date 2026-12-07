@@ -128,6 +128,22 @@ const api: LifeOSApi = {
     ipcRenderer.on('desktop:quickAdd', listener);
     return () => ipcRenderer.removeListener('desktop:quickAdd', listener);
   },
+
+  showWidget: () => ipcRenderer.invoke('widget:show'),
+  hideWidget: () => ipcRenderer.invoke('widget:hide'),
+  minimizeWidget: () => ipcRenderer.invoke('widget:minimize'),
+  toggleWidgetAlwaysOnTop: () => ipcRenderer.invoke('widget:toggleAlwaysOnTop'),
+  openMainApp: (route) => ipcRenderer.invoke('widget:openMainApp', route),
+  onDataChanged: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on('desktop:dataChanged', listener);
+    return () => ipcRenderer.removeListener('desktop:dataChanged', listener);
+  },
+  onNavigateRoute: (callback) => {
+    const listener = (_e: unknown, route: Parameters<typeof callback>[0]) => callback(route);
+    ipcRenderer.on('desktop:navigate', listener);
+    return () => ipcRenderer.removeListener('desktop:navigate', listener);
+  },
 };
 
 contextBridge.exposeInMainWorld('lifeos', api);

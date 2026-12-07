@@ -32,6 +32,7 @@ async function run() {
   seedDatabaseIfEmpty();
 
   let currentShortcut = 'Ctrl + Shift + Space';
+  let widgetPinned = true;
   registerIpcHandlers({
     onShortcutChanged: (next) => {
       currentShortcut = next;
@@ -41,6 +42,10 @@ async function run() {
       shortcutAccelerator: currentShortcut,
     }),
     triggerQuickAdd: () => {},
+    onToggleWidgetAlwaysOnTop: () => {
+      widgetPinned = !widgetPinned;
+      return widgetPinned;
+    },
   });
 
   const win = new BrowserWindow({
@@ -56,14 +61,36 @@ async function run() {
     },
   });
 
+  const widgetWin = new BrowserWindow({
+    show: false,
+    frame: false,
+    transparent: true,
+    width: 440,
+    height: 670,
+    webPreferences: {
+      preload: path.resolve(__dirname, '../../dist-main/preload/preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+    },
+  });
+
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  widgetWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
   const consoleErrors = [];
   win.webContents.on('console-message', (_e, level, msg) => {
     if (level >= 3) consoleErrors.push(msg);
   });
+  widgetWin.webContents.on('console-message', (_e, level, msg) => {
+    if (level >= 3) consoleErrors.push(`widget: ${msg}`);
+  });
 
   await win.loadFile(path.resolve(__dirname, '../../dist/index.html'));
+  await widgetWin.loadFile(path.resolve(__dirname, '../../dist/index.html'), {
+    query: { mode: 'widget' },
+  });
 
   const results = await win.webContents.executeJavaScript(`
     (async () => {
@@ -149,6 +176,70 @@ async function run() {
   `);
 
   assert.equal(currentShortcut, 'Ctrl + Alt + Q', 'Shortcut change callback did not fire');
+
+  // Dual-window real-time sync verification:
+  // 1) Install dataChanged spy inside main window; 2) create & toggle task inside widget DOM; 3) confirm main receives desktop:dataChanged and DB updates!
+  await win.webContents.executeJavaScript(`
+    window.__mainSyncCount = 0;
+    window.__unsubMainSync = window.lifeos.onDataChanged(() => { window.__mainSyncCount += 1; });
+    true;
+  `);
+
+  const widgetChecks = await widgetWin.webContents.executeJavaScript(`
+    (async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const waitForText = async (needle, ms = 4000) => {
+        const end = Date.now() + ms;
+        while (Date.now() < end) {
+          if ((document.body.innerText || '').includes(needle)) return true;
+          await sleep(40);
+        }
+        return false;
+      };
+
+      const sandboxOk = typeof window.require === 'undefined' && typeof window.lifeos === 'object';
+      const loaded = await waitForText("Today's Tasks");
+      const input = document.querySelector('input[aria-label="New task title"]');
+      const submitBtn = document.querySelector('button[aria-label="Submit new task"]');
+      let createdOk = false;
+      if (input && submitBtn) {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+        setter.call(input, 'Widget Sync Task');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await sleep(30);
+        submitBtn.click();
+        createdOk = await waitForText('Widget Sync Task');
+      }
+
+      const togglePinRes = await window.lifeos.toggleWidgetAlwaysOnTop();
+      return {
+        sandboxOk,
+        widgetModeAttr: document.documentElement.dataset.widget === 'true',
+        loaded,
+        createdOk,
+        togglePinFalse: togglePinRes === false,
+      };
+    })()
+  `);
+
+  const mainSyncState = await win.webContents.executeJavaScript(`
+    (async () => {
+      const boot = await window.lifeos.bootstrap();
+      return {
+        mainSyncCount: window.__mainSyncCount,
+        hasWidgetTaskInDb: boot.tasks.some((t) => t.title === 'Widget Sync Task'),
+      };
+    })()
+  `);
+
+  results.push(
+    { name: 'widget_sandbox_boundary', pass: widgetChecks.sandboxOk },
+    { name: 'widget_mode_transparent_root', pass: widgetChecks.widgetModeAttr && widgetChecks.loaded },
+    { name: 'widget_ui_create_task', pass: widgetChecks.createdOk },
+    { name: 'widget_toggle_pin_ipc', pass: widgetChecks.togglePinFalse },
+    { name: 'dual_window_live_sync', pass: mainSyncState.mainSyncCount >= 1 && mainSyncState.hasWidgetTaskInDb }
+  );
+
   assert.equal(consoleErrors.length, 0, `Unexpected renderer console errors: ${consoleErrors.join('; ')}`);
 
   let failures = 0;
@@ -157,6 +248,7 @@ async function run() {
     if (!item.pass) failures += 1;
   }
 
+  widgetWin.destroy();
   win.destroy();
   cleanup();
   app.exit(failures > 0 ? 1 : 0);

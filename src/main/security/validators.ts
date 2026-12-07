@@ -316,7 +316,25 @@ export const updateSettingsSchema = z.object({
   voiceAutoSpeak: z.boolean().optional(),
   weeklyStudyMinutes: z.number().int().min(0).max(10080).optional(),
   focusSessionMinutes: z.number().int().min(5).max(240).optional(),
+  widgetEnabled: z.boolean().optional(),
+  widgetAlwaysOnTop: z.boolean().optional(),
+  widgetStartWithApp: z.boolean().optional(),
+  widgetRememberPosition: z.boolean().optional(),
+  widgetX: z.number().int().min(-10000).max(20000).nullable().optional(),
+  widgetY: z.number().int().min(-10000).max(20000).nullable().optional(),
 });
+
+export const navRouteSchema = z.enum([
+  'onboarding',
+  'dashboard',
+  'planner',
+  'projects',
+  'ai-assistant',
+  'live-voice',
+  'student-center',
+  'notes',
+  'profile',
+]);
 
 export const sendAiMessageSchema = z.object({
   conversationId: idSchema,
@@ -448,7 +466,8 @@ export function isAllowedNavigationTarget(
     if (parsed.protocol !== 'file:' || parsed.hostname) {
       return false;
     }
-    const targetPath = path.resolve(fileURLToPath(parsed)).toLowerCase();
+    const baseHref = parsed.href.split('?')[0].split('#')[0];
+    const targetPath = path.resolve(fileURLToPath(baseHref)).toLowerCase();
     return targetPath === path.resolve(indexHtmlPath).toLowerCase();
   } catch {
     return false;

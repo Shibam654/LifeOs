@@ -7,6 +7,7 @@ import { Modal } from '../components/Modal';
 import { Tabs } from '../components/Tabs';
 import { UserAvatar } from '../components/UserAvatar';
 import { useLifeOS } from '../hooks/useLifeOSStore';
+import { lifeosApi } from '../services/api';
 
 function matchesHumanShortcut(e: KeyboardEvent, shortcut: string): boolean {
   const parts = shortcut
@@ -243,6 +244,16 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
           </div>
           <div className="flex items-center gap-3 relative">
             {headerRight}
+            {data?.settings?.widgetEnabled !== false && (
+              <Button
+                variant="icon"
+                aria-label="Open desktop widget"
+                title="Open Desktop Companion Widget"
+                onClick={() => void lifeosApi.showWidget()}
+              >
+                <AppIcon name="pin" size={18} />
+              </Button>
+            )}
             {showBell && (
               <div className="relative">
                 <Button
