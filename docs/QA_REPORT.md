@@ -7,27 +7,24 @@ Generated: 2026-12-07
 | Verification Area | Status | Details |
 | :--- | :--- | :--- |
 | TypeScript Strict Check (`npm run typecheck`) | **PASS** | Main, preload, and renderer compile cleanly (`0` errors) |
-| Production Bundle (`npm run build`) | **PASS** | Main/preload `tsc` + Vite bundle (`dist/index.html`, JS `478.13 kB`) |
-| Unit Tests (`npm run test:unit`) | **PASS** | 3 files / 13 tests (Zod validators, Notion blocks <-> Markdown, Voice utils) |
-| Component Tests (`npm run test:components`) | **PASS** | 1 file / 4 tests (`Button`, `Modal`, `WorkspaceDatabaseView`) |
-| Database Reliability (`npm run test:database`) | **PASS** | 2 files / 8 tests (21 tables, v0 upgrade, pragmas, cascades, rollback, backup/restore, attachments containment) |
-| Integration Tests (`npm run test:integration`) | **PASS** | 1 file / 2 tests (Settings DPAPI/fallback secret masking, SQLite mirror, AI context snapshot, memory deduplication) |
-| IPC & Sandbox Security (`npm run test:ipc`) | **PASS** | 17 assertions inside real `BrowserWindow` (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, Zod rejection checks, `window.open` denial) |
+| Production Bundle (`npm run build`) | **PASS** | Main/preload `tsc` + Vite bundle (`dist/index.html`, JS `478.88 kB`) |
+| Production Dependencies (`npm audit --omit=dev`) | **PASS** | `0` vulnerabilities after upgrading `drizzle-orm@0.45.4` & `zod@4.6.7` |
+| Unit Tests (`npm run test:unit`) | **PASS** | 3 files / 14 tests (Zod validators, navigation/IPC/executable guards, Notion blocks <-> Markdown, Voice utils) |
+| Component Tests (`npm run test:components`) | **PASS** | 1 file / 6 tests (`Button`, `Modal`, `WorkspaceDatabaseView` filtering, inline editing, Board/Calendar/Gallery, error handling, null/empty states) |
+| Database Reliability (`npm run test:database`) | **PASS** | 2 files / 9 tests (21 tables, v0 upgrade, pragmas, cascades, rollback, backup/restore, attachments traversal & `.ps1` launch block) |
+| Integration Tests (`npm run test:integration`) | **PASS** | 1 file / 2 tests (secret masking, SQLite mirroring, AI context snapshot, memory deduplication) |
+| IPC & Sandbox Security (`npm run test:ipc`) | **PASS** | 18 assertions inside real `BrowserWindow` (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, Zod rejections, `window.open` denial) |
 | Electron E2E & Restart Persistence (`npm run test:e2e`) | **PASS** | Onboarding + all 8 screens rendered (`0` console errors) + persistence verified across app restart |
-| Performance & Scale (`npm run test:perf`) | **PASS** | 500 notes / 2,000 blocks / 300 DB rows seeded in `155 ms`; hydrated in `80 ms`; cold boot `832.4 ms`; RSS `87.1 MB` |
-| Windows Packaging & Unpacked Binary (`npm run dist:win` + `npm run test:packaged`) | **PASS** | `LifeOS.exe` (`190,557,184` B) and `LifeOS-Setup-2.4.0.exe` (`94,819,827` B) built; isolated boot DB + settings ready in `548 ms` with `NONE` errors in `main.log` |
-| Unit & Component V8 Coverage (`npm run test:coverage`) | **PASS** | `validators.ts` 100%, `Button.tsx` 100%, `Modal.tsx` 80% stmts / 100% lines, `WorkspaceDatabaseView.tsx` 52.17% stmts (SQLite suites run under Electron ABI separately) |
-| Interactive NSIS Wizard Install/Uninstall Click-Through | **NOT TESTED** | Built and checksum-generated cleanly; full interactive GUI installer click-through / Start Menu shortcut verification requires interactive desktop run |
+| Performance & Scale (`npm run test:perf`) | **PASS** | 500 notes / 2,000 blocks / 300 DB rows seeded in `247 ms`; hydrated in `141.86 ms`; SQL search `0.15 ms`; cold boot `714.3 ms`; RSS `103.2 MB` |
+| Windows Packaging & Unpacked Binary (`npm run dist:win` + `npm run test:packaged`) | **PASS** | `LifeOS.exe` (`190,557,184` B) and `LifeOS-Setup-2.4.0.exe` (`95,191,735` B) built; isolated boot created DB + settings in `956 ms` with `NONE` errors in `main.log` |
+| Unit & Component V8 Coverage (`npm run test:coverage`) | **PASS** | `validators.ts` `96.05%` stmts, `Button.tsx` `100%`, `Modal.tsx` `80%` stmts (`100%` lines), `WorkspaceDatabaseView.tsx` `89.32%` stmts / `89.63%` lines |
+| GitHub Remote Sync (`origin/main`) | **PASS** | Tracked against `https://github.com/Shibam654/LifeOs.git` |
+| Interactive NSIS Wizard Install/Uninstall Click-Through | **NOT TESTED** | See [WINDOWS_RELEASE_CHECKLIST.md](WINDOWS_RELEASE_CHECKLIST.md) |
 | Live External Gemini & ElevenLabs API Requests | **NOT TESTED** | Offline test suite intentionally avoids external paid API calls without user API keys |
-| GitHub Remote Push (`origin`) | **Configured (`LifeOs.git`)** | Remote updated to `https://github.com/Shibam654/LifeOs.git` |
 
-## Security Hardening & Bugs Fixed During QA
+## Security Hardening & Bugs Fixed During Audit
 
-1. **In-window navigation containment (`src/main/main.ts`)**: Added a `will-navigate` handler restricting navigation strictly to `http://localhost:5173` (development) or `file://` (packaged bundle) alongside `setWindowOpenHandler(() => ({ action: 'deny' }))`.
-2. **Event `meetingUrl` protocol validation (`src/main/security/validators.ts`)**: Restricted `createEventSchema.meetingUrl` and `updateEventSchema.meetingUrl` to `http://` and `https://` URLs (blocking `javascript:` / `file:` URIs cleanly) with unit & IPC regression tests (`validators.test.ts`, `electron-ipc-suite.cjs`).
-3. **Git build artifact tracking (`dist-main/`)**: Untracked compiled JS outputs under `dist-main/` (`git rm -r --cached dist-main`) and hardened `.gitignore`, `.gitattributes`, and `.env.example`.
-
-## Dependency Vulnerability Audit (`npm audit`)
-
-- `npm audit --omit=dev`: **2 high** upstream advisories (`drizzle-orm` SQL identifier escaping advisory; `zod` constrained-collection memory exhaustion advisory). Runtime queries are parameterized exclusively via Drizzle ORM query builders, and `validators.ts` enforces bounded `max()` limits across strings and arrays.
-- Full workspace (`npm audit` including `electron-builder` / `vite` dev tooling): **30 advisories** (`15 moderate`, `14 high`, `1 critical`). Keeping pinned `electron-builder@^25.1.8` / `drizzle-orm@^0.41.0` intentionally avoids breaking native ABI or migration compatibility without explicit upgrade testing.
+1. **Production Dependency Remediation (`package.json`)**: Upgraded `drizzle-orm` `0.41.0 -> 0.45.4` (fixes `GHSA-gpj5-g38j-94v9`) and `zod` `3.25.76 -> 4.6.7` (fixes `GHSA-mrhx-c7xc-m3w5`), dropping production advisories from `2 high` to `0`.
+2. **Exact Navigation & IPC Sender Guards (`src/main/main.ts`, `src/main/ipc/index.ts`, `src/main/security/validators.ts`)**: Tightened `will-navigate` to verify exact dev origin or exact local `dist/index.html` path and added `assertTrustedSender` on OS/settings handlers.
+3. **Executable Attachment Launch Block (`src/main/services/notionWorkspaceService.ts`)**: Blocked `shell.openPath` execution on Windows executable/script extensions (`.exe`, `.bat`, `.ps1`, `.vbs`, `.lnk`, etc.).
+4. **`WorkspaceDatabaseView` Mutation Error Handling (`src/renderer/components/WorkspaceDatabaseView.tsx`)**: Fixed unhandled promise rejections and premature input clearing on failed row creation by adding `runMutation` + inline `role="alert"` banner and preserving `newRowTitle` on error.

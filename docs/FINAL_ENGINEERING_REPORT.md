@@ -1,83 +1,43 @@
-# LifeOS v2.4.0 — Final Engineering, QA & Release Report
+# LifeOS v2.4.0 — Final Engineering, QA & Release-Hardening Report
 
 **Date:** 2026-12-07  
-**Target Platform:** Windows Desktop (Electron + NSIS Installer)  
-**Repository:** `https://github.com/Shibam654/LifeOs.git` (Branch: `main`, Head: `a39a9e2` + docs)  
+**Platform:** Windows Desktop (Electron 34.5.8 + React 19 + SQLite + NSIS Installer)  
+**Repository:** `https://github.com/Shibam654/LifeOs.git` (Branch: `main`)  
 
 ---
 
-## 1. Executive Summary
+## 1. Git Consistency & History Reconciliation
 
-LifeOS v2.4.0 has been stabilized with clean Git version control, a multi-layered automated QA harness covering TypeScript, React components, SQLite schema/reliability, Electron sandbox & IPC security, end-to-end persistence, scale performance benchmarks, Windows CI workflows, and verified Windows installer packaging.
-
-Every automated offline check passed with **zero failures**. Only two categories remain explicitly **NOT TESTED** in automated headless runs: interactive GUI NSIS wizard click-through installation/uninstallation and live external Google Gemini / ElevenLabs network requests (which require live API keys).
-
----
-
-## 2. System Architecture Overview
-
-```text
-React 19 Renderer (src/renderer/)  ──[sandbox: true, nodeIntegration: false]──►
-Preload API Bridge (src/preload/preload.ts)  ──[contextBridge: window.lifeos]──►
-Electron Main Process (src/main/)
-  ├── Zod IPC Boundary (src/main/ipc/index.ts + src/main/security/validators.ts)
-  ├── SQLite + Drizzle ORM (src/main/database/, WAL mode, foreign_keys = ON, 21 tables)
-  └── Services: Settings (DPAPI safeStorage), Notion Workspace, Gemini AI, Live Voice, ElevenLabs
-```
-
-- **Local Persistence (`%APPDATA%\lifeos`)**: Stores `lifeos.db` (`WAL`), `lifeos-settings.json` (preferences + DPAPI-encrypted secrets), `attachments/` (vault files), and `main.log`.
-- **Electron ABI Test Runner (`scripts/run-electron-vitest.cjs`)**: Executes SQLite/integration suites inside Electron 34's Node ABI (`ELECTRON_RUN_AS_NODE=1`) so `better-sqlite3` matches the packaged app while JSDOM UI suites run cleanly on Node Vitest. All automated tests run against isolated `os.tmpdir()` directories and never touch live user data.
+- **Active Branch / Remote:** `main` tracks `origin/main` (`https://github.com/Shibam654/LifeOs.git`).
+- **Discrepancy Resolved:** `a39a9e2` was committed before updating the misspelled `origin` remote (`LifeOS.git` -> `LifeOs.git`), after which `15b040f` updated doc references and `517d390` added the prior summary while referencing `a39a9e2`. Current commits follow linear history without rewrites: `49d87be` -> `3ffff9f` -> `24adb53` -> `a39a9e2` -> `15b040f` -> `517d390` -> hardening commit.
 
 ---
 
-## 3. Verification Matrix & Benchmarks
+## 2. Dependency Vulnerability Audit & Remediation
 
-| Check / Suite | Command | Status | Observed Result |
+- **Production Dependencies (`npm audit --omit=dev`):** **0 vulnerabilities** (`0 info / 0 low / 0 moderate / 0 high / 0 critical`), resolved by:
+  - Upgrading **`drizzle-orm` `0.41.0` -> `0.45.4`** (`GHSA-gpj5-g38j-94v9`, `<0.45.2` SQL identifier escaping). Note: LifeOS does not pass runtime user input to `sql.identifier()` or `.as()`, and upgrading removes the vulnerable version outright without breaking schema/migrations.
+  - Upgrading **`zod` `3.25.76` -> `4.6.7`** (`GHSA-mrhx-c7xc-m3w5`, `<4.6.6` oversized collection validation memory exhaustion) and updating `z.record(keySchema, valueSchema)` signatures in [validators.ts](file:///d:/lifeos/src/main/security/validators.ts).
+- **Development / Build Tooling (`npm audit`):** **28 unresolved dev-only advisories** (`15 moderate`, `12 high`, `1 critical`) in `electron@34.5.8`, `electron-builder@25.1.8` (`tar@6.2.1`, `node-gyp@9.4.1`, `glob@8.1.0`, `minimatch@9.0.9`, `builder-util-runtime@9.2.10`), and `drizzle-kit@0.30.6` (`esbuild@0.18.20`). These are build/dev tools only (`electron@45.6.1`, `electron-builder@26.18.0`, `drizzle-kit@0.31.11` are major upgrades deferred to a dedicated toolchain bump).
+
+---
+
+## 3. Automated Test Coverage & Security Hardening Results
+
+| Suite | Command | Status | Verified Result |
 | :--- | :--- | :--- | :--- |
-| TypeScript Strict Check | `npm run typecheck` | **PASS** | `0` errors across renderer, main, and preload |
-| Production Build | `npm run build` | **PASS** | `dist-main/` compiled; Vite bundled `1,614` modules (`478.13 kB` JS) |
-| Unit Tests | `npm run test:unit` | **PASS** | `3` files / `13` tests (`validators`, `notion-blocks`, `voice-utils`) |
-| Component Tests | `npm run test:components` | **PASS** | `1` file / `4` tests (`Button`, `Modal`, `WorkspaceDatabaseView`) |
-| Database Reliability | `npm run test:database` | **PASS** | `2` files / `8` tests (21 tables, v0 upgrade, pragmas, cascades, rollback, backup/restore, attachments containment) |
-| Integration Tests | `npm run test:integration` | **PASS** | `1` file / `2` tests (secret masking, SQLite mirroring, AI snapshot, memory deduplication) |
-| IPC & Sandbox Security | `npm run test:ipc` | **PASS** | `17/17` assertions inside real `BrowserWindow` (`sandbox: true`, Zod rejections, popup block) |
-| Electron E2E & Persistence | `npm run test:e2e` | **PASS** | Onboarding + all `8` routes rendered (`0` console errors) + persistence verified after restart |
-| Performance & Scale | `npm run test:perf` | **PASS** | See metrics below |
-| Windows Packaging & Binary Smoke | `npm run dist:win`, `npm run test:packaged` | **PASS** | `LifeOS.exe` (`190,557,184` B) & `LifeOS-Setup-2.4.0.exe` (`94,819,827` B); isolated boot created DB + settings in `548 ms` (`NONE` errors in `main.log`) |
-| Unit & Component V8 Coverage | `npm run test:coverage` | **PASS** | `validators.ts` `100%`, `Button.tsx` `100%`, `Modal.tsx` `80%` stmts / `100%` lines, `WorkspaceDatabaseView.tsx` `52.17%` stmts |
-| GitHub Remote Push | `git push -u origin main` | **PASS** | Pushed cleanly to `https://github.com/Shibam654/LifeOs.git` |
-| NSIS Interactive Install/Uninstall GUI | Manual | **NOT TESTED** | Built cleanly; interactive Windows installer wizard & Start Menu shortcuts require desktop click-through |
-| Live Gemini & ElevenLabs APIs | Manual | **NOT TESTED** | Excluded from offline tests to avoid unconfigured/paid external API requests |
+| TypeScript & Build | `npm run typecheck`, `npm run build` | **PASS** | `0` TS errors; Vite bundled `1,614` modules (`478.88 kB` JS) |
+| Unit Tests | `npm run test:unit` | **PASS** | `3` files / `14` tests (Zod schemas, nav/IPC/exec guards, Notion blocks, voice utils) |
+| Component Tests | `npm run test:components` | **PASS** | `1` file / `6` tests (`Button`, `Modal`, `WorkspaceDatabaseView` `89.32%` stmts / `89.63%` lines) |
+| Database Tests | `npm run test:database` | **PASS** | `2` files / `9` tests (21 tables, v0 upgrade, pragmas, cascades, rollback, backup/restore, `.ps1` launch block) |
+| Integration Tests | `npm run test:integration` | **PASS** | `1` file / `2` tests (API secret masking, SQLite sync, AI context snapshot, memory deduplication) |
+| IPC & Sandbox Security | `npm run test:ipc` | **PASS** | `18/18` assertions (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, Zod rejections) |
+| Electron E2E | `npm run test:e2e` | **PASS** | Onboarding + all `8` routes (`0` console errors) + restart persistence |
+| Scale & Boot Perf | `npm run test:perf` | **PASS** | 500 notes / 2,000 blocks / 300 rows seeded `247 ms`, hydrated `141.86 ms`, search `0.15 ms`, boot `714.3 ms`, `103.2 MB` RSS |
+| Windows Packaging | `npm run dist:win`, `npm run test:packaged` | **PASS** | `LifeOS.exe` (`190,557,184` B), `LifeOS-Setup-2.4.0.exe` (`95,191,735` B); isolated boot `956 ms` (`NONE` log errors) |
+| Windows Manual Acceptance | Manual (`WINDOWS_RELEASE_CHECKLIST.md`) | **NOT TESTED** | Interactive NSIS install, Start Menu shortcuts, upgrade & uninstall click-through pending |
+| Live Gemini / ElevenLabs | Manual (`WINDOWS_RELEASE_CHECKLIST.md`) | **NOT TESTED** | External cloud tests require live user API keys |
 
-### Measured Scale & Boot Metrics (`npm run test:perf`)
+### Release Recommendation
 
-- **Bulk transactional write (`500` notes, `2,000` blocks, `300` workspace DB rows, `150` tasks):** `155 ms`
-- **Hydrate `500` `NoteDTO` objects + backlinks:** `80 ms`
-- **SQL `LIKE` search across `500` notes:** `0.16 ms`
-- **Hydrate `300` Workspace DB rows:** `0.94 ms`
-- **Electron Cold Boot to Loaded UI:** `832.4 ms` (`548 ms` DB/settings init on packaged `LifeOS.exe`)
-- **Main Process Memory Snapshot:** `87.1 MB` RSS / `9.6 MB` heap used
-
----
-
-## 4. Security Hardening & Fixes Applied
-
-1. **In-Window Navigation Guard (`src/main/main.ts`):** Added a `will-navigate` restriction allowing only `http://localhost:5173` (dev) or `file://` (packaged UI) alongside `setWindowOpenHandler(() => ({ action: 'deny' }))`.
-2. **Calendar Event `meetingUrl` Validation (`src/main/security/validators.ts`):** Enforced `http://` / `https://` protocol checks on `createEventSchema` and `updateEventSchema`, blocking `javascript:` and `file:` URIs cleanly (verified via unit & IPC regression tests).
-3. **Secret & Vault Isolation:** `getSettings()` exposes only `hasGeminiApiKey` / `hasElevenLabsApiKey` booleans while DPAPI `safeStorage` secures keys in the main process; `resolveAttachmentPath` confines reads via `path.basename` + vault directory prefix verification.
-4. **Dependency Audit (`npm audit --omit=dev`):** Identified `2` upstream high-severity advisories (`drizzle-orm` identifier escaping; `zod` oversized collection validation) and `30` total advisories including build/dev tools (`15` moderate, `14` high, `1` critical). Runtime code mitigates both runtime advisories through parameterized Drizzle builders and strict Zod `.max()` bounds.
-
----
-
-## 5. Git, CI/CD & Documentation Artifacts
-
-- **Git History (`main`):**
-  - `3ffff9f` — Hardened `.gitignore` (excluding `dist-main/`, databases, logs, secrets), added `.gitattributes` and `.env.example`, untracked build artifacts.
-  - `24adb53` — Added Vitest/Electron QA test suite (`tests/`), `scripts/run-electron-vitest.cjs`, security fixes, and QA npm scripts.
-  - `a39a9e2` — Added Windows CI workflow (`.github/workflows/ci.yml`), updated `README.md`, and published `docs/` (`ARCHITECTURE.md`, `GIT_WORKFLOW.md`, `TESTING_GUIDE.md`, `DATABASE_TESTING.md`, `ELECTRON_SECURITY.md`, `RELEASE_GUIDE.md`, `BACKUP_AND_RECOVERY.md`, `QA_REPORT.md`).
-  - `15b040f` — Configured `https://github.com/Shibam654/LifeOs.git` remote and pushed `main`.
-
-### Remaining Manual Release Sign-Off
-
-1. Run `release\LifeOS-Setup-2.4.0.exe` manually on a Windows desktop to confirm NSIS wizard UI, Start Menu shortcut creation, upgrade-over-previous-version install, and clean uninstall.
-2. Open **Profile & Settings** in the running app and test a live Gemini / ElevenLabs API key if voice/AI cloud connectivity is desired.
+**READY FOR MANUAL WINDOWS ACCEPTANCE TESTING (NOT YET SIGNED OFF FOR PUBLIC RELEASE).** All automated static, unit, component, database, security, E2E, performance, and packaged `.exe` smoke checks **PASS** with `0` production dependency vulnerabilities. Complete [WINDOWS_RELEASE_CHECKLIST.md](WINDOWS_RELEASE_CHECKLIST.md) (10 installer/upgrade/persistence steps) on Windows before distributing `release/LifeOS-Setup-2.4.0.exe`.
