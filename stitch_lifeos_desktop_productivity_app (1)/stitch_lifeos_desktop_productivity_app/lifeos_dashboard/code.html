@@ -1,0 +1,351 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LifeOS — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#732EE4',
+        'on-primary': '#FFFFFF',
+        'primary-bright': '#9D5CFF',
+        'on-primary-bright': '#080809',
+        'primary-container': '#2E1065',
+        'on-primary-container': '#EDE0FF',
+        'secondary': '#A476FF',
+        'on-secondary': '#080809',
+        'background': '#080809',
+        'on-background': '#F4F3F7',
+        'surface': '#0F0F12',
+        'on-surface': '#F4F3F7',
+        'surface-card': '#141418',
+        'on-surface-card': '#F4F3F7',
+        'surface-elevated': '#1B1B21',
+        'on-surface-elevated': '#F4F3F7',
+        'surface-subtle': '#222229',
+        'on-surface-subtle': '#A19EB0',
+        'on-surface-muted': '#8B8898',
+        'outline': '#25252D',
+        'outline-purple': '#5B21B6',
+        'inverse-surface': '#F4F3F7',
+        'inverse-on-surface': '#080809',
+        'error': '#F87171',
+        'on-error': '#080809',
+        'success': '#34D399',
+        'on-success': '#080809',
+        'warning': '#FBBF24',
+        'on-warning': '#080809',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes surfaceEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: surfaceEnter 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-enter { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] bg-background flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Desktop Left Sidebar -->
+    <aside class="w-[232px] shrink-0 bg-surface border-r border-outline flex flex-col justify-between p-5 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-8">
+        <!-- Brand -->
+        <a href="../onboarding/Onboarding.html" class="flex items-center gap-3 px-2 pt-1">
+          <span class="w-3 h-3 rounded-full bg-primary shadow-[0_0_12px_rgba(115,46,228,0.85)]"></span>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">LifeOS</span>
+        </a>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Main navigation" class="flex flex-col gap-1.5">
+          <a href="../dashboard/Dashboard.html" aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded-full bg-primary text-on-primary shadow-[0_0_20px_rgba(115,46,228,0.45)] transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Home</span>
+          </a>
+          <a href="../planner/Planner.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-full text-on-surface-muted hover:text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">calendar_today</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Planner</span>
+          </a>
+          <a href="../projects/Projects.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-full text-on-surface-muted hover:text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">layers</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Projects</span>
+          </a>
+          <a href="../ai-assistant/AiAssistant.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-full text-on-surface-muted hover:text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">AI Assistant</span>
+          </a>
+          <a href="../student-center/StudentCenter.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-full text-on-surface-muted hover:text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">school</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Student Center</span>
+          </a>
+          <a href="../notes/Notes.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-full text-on-surface-muted hover:text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">description</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Notes</span>
+          </a>
+          <a href="../profile-settings/ProfileSettings.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-full text-on-surface-muted hover:text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">person</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Profile</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom Quick Action + User -->
+      <div class="flex flex-col gap-4 pt-4 border-t border-outline">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2.5">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD8Zne5lmFGtovlIrlOGp4FkvU9cwX3Ptr1FBtSO5TOJukAekhUtGhOOyqGl9edUO-fQksCCkmZONu65_QLNo6Py05jHDder-Tz9Hkdn4IVuZQCgk2fTn_a96z4wRMBUb3TQ5vZuCkPpq5iAC6UOcP8GqeAOXQt-gz0lvJM0AOU0Xs58Z00KPH0I9fxzondIluiH28PJXNJ_KFNwybn5DXEFEuxLW_mgkhHLTYmRbzltauT4F3wZ92P8bgO" alt="Christian Mercer" class="w-8 h-8 rounded-full object-cover border border-outline-purple">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Christian</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Pro Plan</span>
+            </div>
+          </div>
+          <!-- COMPONENT: button-icon-fab -->
+          <button data-component-id="button-icon-fab" data-component-type="button" data-component-variant="icon" type="button" aria-label="Quick add" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-primary text-on-primary shadow-[0_0_24px_rgba(115,46,228,0.55)] hover:bg-primary-bright hover:text-on-primary-bright hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-bright transition-[colors,transform] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[22px]">add</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Header -->
+      <header class="px-8 pt-7 pb-5 flex items-center justify-between gap-6">
+        <div class="flex flex-col gap-1">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-background">Hey Christian!</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">You have time for deep focus today</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted bg-surface-card border border-outline px-3.5 py-2 rounded-full tabular-nums">Thu, 27 Nov</span>
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-outline text-on-surface hover:bg-surface-elevated hover:border-outline-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-bright transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]">notifications</span>
+            <span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary-bright"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Central Workspace + Contextual Right Panel -->
+      <main class="flex-1 px-8 pb-8 grid grid-cols-12 gap-6 items-start animate-enter">
+        <!-- Central Workspace -->
+        <div class="col-span-8 flex flex-col gap-6">
+          <!-- Purple-gradient AI Daily Summary Card -->
+          <!-- COMPONENT: card-elevated-ai -->
+          <article data-component-id="card-elevated-ai" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-gradient-to-r from-surface-card via-surface-card to-primary-container border border-outline-purple p-6 shadow-[0_0_32px_rgba(115,46,228,0.22)] hover:-translate-y-0.5 transition-transform duration-state-change ease-state-change flex items-center justify-between gap-6">
+            <div class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">AI Summary</span>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Today&#39;s focus</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">
+                Light day · <span class="text-primary-bright font-medium">2 high-impact tasks</span>
+              </p>
+            </div>
+            <a href="../ai-assistant/AiAssistant.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-elevated border border-outline-purple text-on-surface hover:bg-primary hover:text-on-primary transition-colors duration-state-change shrink-0">
+              <span class="material-symbols-outlined text-[18px] text-primary-bright">auto_awesome</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Open Brief</span>
+            </a>
+          </article>
+
+          <!-- Current Tasks Overview Card (Split Layout matching reference) -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface-card border border-outline p-6 grid grid-cols-12 gap-6 items-center">
+            <div class="col-span-5 flex flex-col gap-1 pr-6 border-r border-outline">
+              <span data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface tabular-nums">17</span>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Current tasks</h3>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">+3 today</span>
+            </div>
+            <div class="col-span-7 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Design system</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">10:00</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Gym workout</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">08:30</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Client call</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">14:00</span>
+              </div>
+              <a href="../projects/Projects.html" class="text-label-md font-label text-primary-bright hover:underline mt-1">
+                <span data-design-text-token="label-md">+14 more</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- In Progress & Completed Statistics -->
+          <div class="grid grid-cols-2 gap-6 items-stretch">
+            <article class="rounded-lg bg-surface-card border border-outline p-6 flex flex-col justify-between gap-4">
+              <div>
+                <span data-design-text-token="display-md" class="font-display text-display-md text-on-surface tabular-nums">4</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface mt-1">In Progress</h3>
+              </div>
+              <div class="flex items-center gap-3">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums shrink-0">~2h left</span>
+                <div class="h-1.5 flex-1 rounded-full bg-surface-subtle overflow-hidden">
+                  <div class="h-full w-2/3 rounded-full bg-primary shadow-[0_0_10px_rgba(115,46,228,0.8)]"></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="rounded-lg bg-surface-card border border-outline p-6 flex flex-col justify-between gap-4">
+              <div>
+                <span data-design-text-token="display-md" class="font-display text-display-md text-on-surface tabular-nums">46</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface mt-1">Completed</h3>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">This week</span>
+            </article>
+          </div>
+
+          <!-- Upcoming Activities ("Next") -->
+          <section class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-background">Next</h2>
+              <a href="../planner/Planner.html" class="text-label-md font-label text-primary-bright hover:underline">
+                <span data-design-text-token="label-md">View timeline</span>
+              </a>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <!-- Highlighted Next Card with subtle purple glow -->
+              <a href="../planner/Planner.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="rounded-md bg-surface-card border border-outline-purple p-5 shadow-[0_0_24px_rgba(115,46,228,0.16)] flex items-center justify-between hover:bg-surface-elevated transition-colors duration-state-change">
+                <div class="flex flex-col gap-1">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Daily Meeting</span>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Meeting with PM</h3>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">11:00 - 12:00</span>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-md">Up next</span>
+              </a>
+
+              <a href="../planner/Planner.html" class="rounded-md bg-surface-card border border-outline p-5 flex items-center justify-between hover:border-outline-purple hover:bg-surface-elevated transition-colors duration-state-change">
+                <div class="flex flex-col gap-1">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Home</span>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Cook the dinner</h3>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">16:00 - 17:30</span>
+                </div>
+                <span class="material-symbols-outlined text-[18px] text-on-surface-muted">chevron_right</span>
+              </a>
+            </div>
+          </section>
+        </div>
+
+        <!-- Contextual Right Panel: Daily Focus -->
+        <aside class="col-span-4 flex flex-col gap-5">
+          <section class="rounded-lg bg-surface-card border border-outline p-6 flex flex-col gap-5">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Daily focus</h2>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">90m block</span>
+            </div>
+
+            <div class="rounded-md bg-surface-elevated border border-outline p-4 flex flex-col gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary">Priority #1</span>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Finalize Obsidian Violet tokens</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Verify contrast pairs and desktop shell spacing before 11:00 standup.</p>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Focus checklist</span>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked class="rounded bg-surface border-outline-purple text-primary focus:ring-primary-bright">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted line-through">Morning workout &amp; hydration</span>
+              </label>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" class="rounded bg-surface border-outline text-primary focus:ring-primary-bright">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Review PM sprint deck</span>
+              </label>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" class="rounded bg-surface border-outline text-primary focus:ring-primary-bright">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Deep work: CS 302 algorithms</span>
+              </label>
+            </div>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary shadow-[0_0_20px_rgba(115,46,228,0.4)] hover:bg-primary-bright hover:text-on-primary-bright transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Start Focus Session</span>
+            </button>
+          </section>
+
+          <section class="rounded-lg bg-surface-card border border-outline p-5 flex items-center justify-between">
+            <div class="flex flex-col gap-0.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Habit streak</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">12 days deep work</span>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-surface-elevated border border-outline-purple font-mono text-mono-sm text-secondary tabular-nums">85%</span>
+          </section>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

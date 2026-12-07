@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796190759548,
+      "tag": "0000_large_lake",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796276179273,
+      "tag": "0001_ambitious_komodo",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796285376030,
+      "tag": "0002_daffy_network",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796653745151,
+      "tag": "0003_last_thor",
+      "breakpoints": true
+    }
+  ]
+}

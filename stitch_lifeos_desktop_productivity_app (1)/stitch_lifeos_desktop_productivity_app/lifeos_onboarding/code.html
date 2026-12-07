@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LifeOS — Welcome</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#732EE4',
+        'on-primary': '#FFFFFF',
+        'primary-bright': '#9D5CFF',
+        'on-primary-bright': '#080809',
+        'primary-container': '#2E1065',
+        'on-primary-container': '#EDE0FF',
+        'secondary': '#A476FF',
+        'on-secondary': '#080809',
+        'background': '#080809',
+        'on-background': '#F4F3F7',
+        'surface': '#0F0F12',
+        'on-surface': '#F4F3F7',
+        'surface-card': '#141418',
+        'on-surface-card': '#F4F3F7',
+        'surface-elevated': '#1B1B21',
+        'on-surface-elevated': '#F4F3F7',
+        'surface-subtle': '#222229',
+        'on-surface-subtle': '#A19EB0',
+        'on-surface-muted': '#8B8898',
+        'outline': '#25252D',
+        'outline-purple': '#5B21B6',
+        'inverse-surface': '#F4F3F7',
+        'inverse-on-surface': '#080809',
+        'error': '#F87171',
+        'on-error': '#080809',
+        'success': '#34D399',
+        'on-success': '#080809',
+        'warning': '#FBBF24',
+        'on-warning': '#080809',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes floatRibbon {
+      0%, 100% { transform: translateY(0px) rotate(0deg) scale(1.02); }
+      50% { transform: translateY(-12px) rotate(1.5deg) scale(1.05); }
+    }
+    @keyframes ambientDrift {
+      0%, 100% { transform: translate(0px, 0px) scale(1); }
+      50% { transform: translate(18px, -14px) scale(1.06); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-ribbon { animation: floatRibbon 8s ease-in-out infinite; }
+    .animate-ambient { animation: ambientDrift 14s ease-in-out infinite; }
+    .animate-enter { animation: fadeSlideUp 420ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .animate-enter-delay { animation: fadeSlideUp 420ms cubic-bezier(0.2, 0, 0, 1) 120ms both; }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-ribbon, .animate-ambient, .animate-enter, .animate-enter-delay { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] bg-background relative overflow-hidden flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Ambient Purple Lighting -->
+    <div class="pointer-events-none absolute -top-40 -left-32 w-[560px] h-[560px] rounded-full bg-primary-container opacity-50 blur-3xl animate-ambient"></div>
+    <div class="pointer-events-none absolute -bottom-48 left-1/3 w-[680px] h-[420px] rounded-full bg-primary opacity-25 blur-3xl animate-ambient"></div>
+
+    <!-- Top Desktop Step Indicator & Brand -->
+    <header class="relative z-10 flex items-center justify-between px-12 pt-8">
+      <div class="flex items-center gap-3">
+        <span class="w-3 h-3 rounded-full bg-primary shadow-[0_0_14px_rgba(115,46,228,0.8)]"></span>
+        <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-background">LifeOS</span>
+      </div>
+      <div class="flex items-center gap-2 w-64" aria-label="Onboarding progress">
+        <span class="h-1 flex-1 rounded-full bg-inverse-surface"></span>
+        <span class="h-1 flex-1 rounded-full bg-outline"></span>
+        <span class="h-1 flex-1 rounded-full bg-outline"></span>
+        <span class="h-1 flex-1 rounded-full bg-outline"></span>
+      </div>
+      <a href="../dashboard/Dashboard.html" class="text-label-lg font-label text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+        <span data-design-text-token="label-lg">Skip intro</span>
+      </a>
+    </header>
+
+    <!-- Main Split Content -->
+    <main class="relative z-10 flex-1 grid grid-cols-12 items-center px-12 py-8 gap-12 max-w-[1360px] w-full mx-auto">
+      <!-- Left: Typography & CTA -->
+      <section class="col-span-6 flex flex-col items-start gap-8 animate-enter">
+        <div class="flex flex-col gap-4">
+          <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-on-background text-balance">
+            Think Less.<br>Do More.
+          </h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted max-w-md text-pretty">
+            AI-powered planning that keeps you focused.
+          </p>
+        </div>
+
+        <div class="flex flex-col items-start gap-4 w-full max-w-sm">
+          <!-- COMPONENT: button-primary-cta -->
+          <a href="../dashboard/Dashboard.html" data-component-id="button-primary-cta" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-inverse-surface text-inverse-on-surface hover:opacity-90 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-bright transition-[opacity,transform] duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Get Started</span>
+          </a>
+
+          <p class="w-full text-center font-body text-body-sm text-on-surface-muted">
+            <span data-design-text-token="body-sm">Already have an account?</span>
+            <a href="../dashboard/Dashboard.html" class="text-primary-bright hover:underline ml-1">
+              <span data-design-text-token="body-sm">Sign In</span>
+            </a>
+          </p>
+        </div>
+      </section>
+
+      <!-- Right: Glossy 3D Abstract Purple Ribbon Visual -->
+      <section class="col-span-6 flex items-center justify-center animate-enter-delay">
+        <div class="relative w-full max-w-[540px] aspect-square rounded-xl overflow-hidden border border-outline bg-background shadow-[0_0_60px_rgba(115,46,228,0.22)]">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDEXBHFJ6KVH-TrSJn3rb6mdh8GGJSbUvCIyc1m8bcBx4xKpQqGfWMcOIMMeE5kq4zTB_lOmfJBw9MzfbiCQFeMY4XC0KHpHBoDx8xVCSBfqRyi2q3NbJ77xgfuo_li2MnnSuNJaN14Nsptb-f5m9syC9zEWckZe_iR-N3sdaLgSPljUuMNCirYjZuFmkN4HaITAQ72JQSooGJhejOBbZPibVyhkNqQcp2uJ4csFWifBhqK_SLBm-307mpx" alt="Glossy translucent 3D purple abstract ribbon wave with subtle stardust" class="w-full h-full object-cover animate-ribbon">
+        </div>
+      </section>
+    </main>
+
+    <!-- Subtle Bottom Desktop Bar -->
+    <footer class="relative z-10 flex items-center justify-between px-12 pb-6 text-on-surface-muted">
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">LifeOS Desktop · v2.4</span>
+      <span data-design-text-token="label-md" class="font-label text-label-md">Obsidian Violet Workspace</span>
+    </footer>
+  </div>
+
+
+</body></html>

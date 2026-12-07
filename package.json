@@ -1,0 +1,50 @@
+{
+  "name": "lifeos",
+  "version": "2.4.0",
+  "description": "LifeOS — Obsidian Violet Desktop Productivity OS for Windows",
+  "author": "LifeOS",
+  "license": "MIT",
+  "main": "dist-main/main/main.js",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && npm run build:main && cross-env NODE_ENV=development electron .\"",
+    "build:main": "tsc -p tsconfig.main.json && tsc -p tsconfig.preload.json",
+    "build:renderer": "vite build",
+    "build": "npm run build:main && npm run build:renderer",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.preload.json --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "@fontsource/instrument-sans": "^5.1.0",
+    "@fontsource/red-hat-text": "^5.1.0",
+    "@fontsource/spline-sans-mono": "^5.1.0",
+    "@google/genai": "^3.6.1",
+    "better-sqlite3": "^11.8.1",
+    "drizzle-orm": "^0.41.0",
+    "electron-store": "^8.2.0",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/forms": "^0.5.10",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.13.5",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "drizzle-kit": "^0.30.5",
+    "electron": "^34.2.0",
+    "electron-builder": "^25.1.8",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "wait-on": "^8.0.2"
+  }
+}

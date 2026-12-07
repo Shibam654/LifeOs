@@ -1,0 +1,36 @@
+appId: com.lifeos.desktop
+productName: LifeOS
+copyright: Copyright © 2026 LifeOS
+directories:
+  output: release
+  buildResources: assets
+files:
+  - dist/**/*
+  - dist-main/**/*
+  - drizzle/**/*
+  - assets/**/*
+  - package.json
+  - "!stitch_lifeos_desktop_productivity_app/**"
+asarUnpack:
+  - node_modules/better-sqlite3/**
+  - drizzle/**
+  - assets/**
+afterPack: ./scripts/afterPack.cjs
+win:
+  signAndEditExecutable: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: assets/icon.ico
+  artifactName: ${productName}-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: LifeOS
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  uninstallDisplayName: LifeOS
