@@ -22,6 +22,8 @@ import type {
   RichTextSegment,
   SubjectDTO,
   TaskDTO,
+  WidgetSection,
+  WidgetWindowState,
   WorkspaceDatabaseDTO,
   WorkspaceDatabaseViewType,
   WorkspacePropType,
@@ -508,8 +510,11 @@ export interface LifeOSApi {
   showWidget(): Promise<void>;
   hideWidget(): Promise<void>;
   minimizeWidget(): Promise<void>;
+  expandWidget(section?: WidgetSection): Promise<void>;
+  collapseWidget(): Promise<void>;
   toggleWidgetAlwaysOnTop(): Promise<boolean>;
   openMainApp(route?: NavRoute): Promise<void>;
+  onWidgetState(callback: (state: WidgetWindowState) => void): () => void;
   onDataChanged(callback: () => void): () => void;
   onNavigateRoute(callback: (route: NavRoute) => void): () => void;
 }

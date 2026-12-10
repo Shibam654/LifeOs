@@ -9,6 +9,13 @@ export type NavRoute =
   | 'notes'
   | 'profile';
 
+export type WidgetSection = 'overview' | 'tasks' | 'add' | 'event';
+
+export interface WidgetWindowState {
+  expanded: boolean;
+  section: WidgetSection | null;
+}
+
 export type TaskStatus = 'todo' | 'in_progress' | 'done';
 export type TaskPriority = 'high_impact' | 'normal' | 'low';
 

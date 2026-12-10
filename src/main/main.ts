@@ -17,13 +17,20 @@ import { seedDatabaseIfEmpty } from './database/seed';
 import { registerIpcHandlers } from './ipc';
 import { isAllowedNavigationTarget } from './security/validators';
 import { getSettings, updateSettings } from './services/settingsService';
-import type { NavRoute } from '../shared/types';
+import type { NavRoute, WidgetSection } from '../shared/types';
+
+const WIDGET_COMPACT_SIZE = 120; // ~3 cm x 3 cm at 96 DPI
+const WIDGET_EXPANDED_WIDTH = 440;
+const WIDGET_EXPANDED_HEIGHT = 650;
 
 let mainWindow: BrowserWindow | null = null;
 let widgetWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
 let widgetMoveTimer: NodeJS.Timeout | null = null;
+let widgetExpanded = false;
+let widgetCompactOrigin: { x: number; y: number } | null = null;
+let widgetIgnoreBlurUntil = 0;
 
 function appendMainLog(message: string): void {
   try {
@@ -234,6 +241,58 @@ function syncWidgetWithSettings(): void {
   }
 }
 
+function expandWidgetWindow(section: WidgetSection = 'overview'): void {
+  if (!widgetWindow || widgetWindow.isDestroyed()) return;
+  if (!widgetExpanded) {
+    const [cx, cy] = widgetWindow.getPosition();
+    widgetCompactOrigin = { x: cx, y: cy };
+  }
+  const anchor = widgetCompactOrigin ?? resolveWidgetInitialPosition(WIDGET_COMPACT_SIZE, WIDGET_COMPACT_SIZE);
+  const display = screen.getDisplayMatching({
+    x: anchor.x,
+    y: anchor.y,
+    width: WIDGET_COMPACT_SIZE,
+    height: WIDGET_COMPACT_SIZE,
+  });
+  const area = display.workArea;
+  const ex = Math.max(
+    area.x + 12,
+    Math.min(anchor.x, area.x + area.width - WIDGET_EXPANDED_WIDTH - 12)
+  );
+  const ey = Math.max(
+    area.y + 12,
+    Math.min(anchor.y, area.y + area.height - WIDGET_EXPANDED_HEIGHT - 12)
+  );
+
+  widgetIgnoreBlurUntil = Date.now() + 280;
+  widgetExpanded = true;
+  widgetWindow.setMinimumSize(WIDGET_COMPACT_SIZE, WIDGET_COMPACT_SIZE);
+  widgetWindow.setBounds({
+    x: ex,
+    y: ey,
+    width: WIDGET_EXPANDED_WIDTH,
+    height: WIDGET_EXPANDED_HEIGHT,
+  });
+  widgetWindow.show();
+  widgetWindow.focus();
+  widgetWindow.webContents.send('widget:state', { expanded: true, section });
+}
+
+function collapseWidgetWindow(): void {
+  if (!widgetWindow || widgetWindow.isDestroyed()) return;
+  widgetExpanded = false;
+  const origin =
+    widgetCompactOrigin ?? resolveWidgetInitialPosition(WIDGET_COMPACT_SIZE, WIDGET_COMPACT_SIZE);
+  widgetWindow.setMinimumSize(WIDGET_COMPACT_SIZE, WIDGET_COMPACT_SIZE);
+  widgetWindow.setBounds({
+    x: origin.x,
+    y: origin.y,
+    width: WIDGET_COMPACT_SIZE,
+    height: WIDGET_COMPACT_SIZE,
+  });
+  widgetWindow.webContents.send('widget:state', { expanded: false, section: null });
+}
+
 function createOrShowWidgetWindow(): void {
   const settings = getSettings();
   if (!settings.widgetEnabled) {
@@ -242,14 +301,17 @@ function createOrShowWidgetWindow(): void {
   if (widgetWindow && !widgetWindow.isDestroyed()) {
     widgetWindow.setAlwaysOnTop(settings.widgetAlwaysOnTop, 'floating');
     if (widgetWindow.isMinimized()) widgetWindow.restore();
+    collapseWidgetWindow();
     widgetWindow.show();
     widgetWindow.focus();
     return;
   }
 
-  const width = 440;
-  const height = 670;
+  const width = WIDGET_COMPACT_SIZE;
+  const height = WIDGET_COMPACT_SIZE;
   const { x, y } = resolveWidgetInitialPosition(width, height);
+  widgetCompactOrigin = { x, y };
+  widgetExpanded = false;
   const iconPath = resolveAssetPath('icon.ico');
 
   widgetWindow = new BrowserWindow({
@@ -257,8 +319,10 @@ function createOrShowWidgetWindow(): void {
     height,
     x,
     y,
-    minWidth: 380,
-    minHeight: 520,
+    minWidth: WIDGET_COMPACT_SIZE,
+    minHeight: WIDGET_COMPACT_SIZE,
+    maxWidth: 540,
+    maxHeight: 780,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -283,6 +347,7 @@ function createOrShowWidgetWindow(): void {
   }
 
   widgetWindow.once('ready-to-show', () => {
+    widgetWindow?.webContents.send('widget:state', { expanded: false, section: null });
     widgetWindow?.show();
   });
 
@@ -304,24 +369,35 @@ function createOrShowWidgetWindow(): void {
   }
 
   widgetWindow.on('moved', () => {
-    if (!widgetWindow || widgetWindow.isDestroyed()) return;
+    if (!widgetWindow || widgetWindow.isDestroyed() || widgetExpanded) return;
+    const [nextX, nextY] = widgetWindow.getPosition();
+    widgetCompactOrigin = { x: nextX, y: nextY };
     if (!getSettings().widgetRememberPosition) return;
     if (widgetMoveTimer) clearTimeout(widgetMoveTimer);
     widgetMoveTimer = setTimeout(() => {
-      if (!widgetWindow || widgetWindow.isDestroyed()) return;
-      const [nextX, nextY] = widgetWindow.getPosition();
-      updateSettings({ widgetX: nextX, widgetY: nextY });
+      if (!widgetWindow || widgetWindow.isDestroyed() || widgetExpanded) return;
+      const [savedX, savedY] = widgetWindow.getPosition();
+      updateSettings({ widgetX: savedX, widgetY: savedY });
     }, 250);
+  });
+
+  widgetWindow.on('blur', () => {
+    if (Date.now() < widgetIgnoreBlurUntil) return;
+    if (widgetExpanded) {
+      collapseWidgetWindow();
+    }
   });
 
   widgetWindow.on('close', (event) => {
     if (!isQuitting) {
       event.preventDefault();
+      collapseWidgetWindow();
       widgetWindow?.hide();
     }
   });
 
   widgetWindow.on('closed', () => {
+    widgetExpanded = false;
     widgetWindow = null;
   });
 }
@@ -434,7 +510,14 @@ if (!gotSingleInstanceLock) {
         onMinimizeWidget: () => {
           widgetWindow?.minimize();
         },
+        onExpandWidget: (section) => {
+          expandWidgetWindow(section ?? 'overview');
+        },
+        onCollapseWidget: () => {
+          collapseWidgetWindow();
+        },
         onToggleWidgetAlwaysOnTop: () => {
+          widgetIgnoreBlurUntil = Date.now() + 200;
           const current = getSettings().widgetAlwaysOnTop;
           const next = !current;
           updateSettings({ widgetAlwaysOnTop: next });
@@ -444,6 +527,7 @@ if (!gotSingleInstanceLock) {
           return next;
         },
         onOpenMainApp: (route) => {
+          collapseWidgetWindow();
           openMainWindow(route);
         },
         onSettingsUpdated: () => {

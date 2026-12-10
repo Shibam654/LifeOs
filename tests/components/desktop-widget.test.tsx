@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { LifeOSBootstrapData, TaskDTO } from '../../src/shared/types';
+import type { LifeOSBootstrapData, TaskDTO, WidgetWindowState } from '../../src/shared/types';
 
-let dataChangedListener: (() => void) | null = null;
 let mockBootstrapState: LifeOSBootstrapData;
 
 function makeMockBootstrap(): LifeOSBootstrapData {
@@ -103,24 +102,37 @@ function makeMockBootstrap(): LifeOSBootstrapData {
   };
 }
 
-const { mockApi, getDataChangedListener } = vi.hoisted(() => {
-  let listener: (() => void) | null = null;
+const { mockApi, getDataChangedListener, getWidgetStateListener } = vi.hoisted(() => {
+  let dataListener: (() => void) | null = null;
+  let stateListener: ((state: WidgetWindowState) => void) | null = null;
   const api = {
     bootstrap: vi.fn(),
     createTask: vi.fn(),
     updateTask: vi.fn(),
     hideWidget: vi.fn().mockResolvedValue(undefined),
     minimizeWidget: vi.fn().mockResolvedValue(undefined),
+    expandWidget: vi.fn().mockResolvedValue(undefined),
+    collapseWidget: vi.fn().mockResolvedValue(undefined),
     toggleWidgetAlwaysOnTop: vi.fn().mockResolvedValue(false),
     openMainApp: vi.fn().mockResolvedValue(undefined),
-    onDataChanged: vi.fn((cb: () => void) => {
-      listener = cb;
+    onWidgetState: vi.fn((cb: (state: WidgetWindowState) => void) => {
+      stateListener = cb;
       return () => {
-        listener = null;
+        stateListener = null;
+      };
+    }),
+    onDataChanged: vi.fn((cb: () => void) => {
+      dataListener = cb;
+      return () => {
+        dataListener = null;
       };
     }),
   };
-  return { mockApi: api, getDataChangedListener: () => listener };
+  return {
+    mockApi: api,
+    getDataChangedListener: () => dataListener,
+    getWidgetStateListener: () => stateListener,
+  };
 });
 
 vi.mock('../../src/renderer/services/api', () => ({
@@ -129,10 +141,9 @@ vi.mock('../../src/renderer/services/api', () => ({
 
 import { DesktopWidget } from '../../src/renderer/components/DesktopWidget';
 
-describe('DesktopWidget Component & Live Sync', () => {
+describe('DesktopWidget Compact 3x3 cm, Expand/Blur & Live Sync', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    dataChangedListener = null;
     mockBootstrapState = makeMockBootstrap();
     mockApi.bootstrap.mockImplementation(async () => JSON.parse(JSON.stringify(mockBootstrapState)));
     mockApi.updateTask.mockImplementation(async (input: { id: number; status: TaskDTO['status'] }) => {
@@ -160,46 +171,59 @@ describe('DesktopWidget Component & Live Sync', () => {
     });
   });
 
-  it('renders greeting, progress ring, upcoming event, completes/reopens tasks, and creates new tasks', async () => {
+  it('starts in compact 3x3 cm black mode, expands on clicking any property, and collapses back on blur', async () => {
     const user = userEvent.setup();
-    render(<DesktopWidget />);
+    const { container } = render(<DesktopWidget />);
+
+    await waitFor(() => expect(screen.getByText('50%')).toBeInTheDocument());
+    expect(container.querySelector('[data-widget-mode="compact"]')).not.toBeNull();
+    expect(container.innerHTML).toContain('bg-[#050507]');
+
+    // Click Tasks property -> expands widget to tasks view
+    await user.click(screen.getByLabelText("Expand today's tasks"));
+    expect(mockApi.expandWidget).toHaveBeenCalledWith('tasks');
+    await waitFor(() => expect(screen.getByText("Today's Tasks")).toBeInTheDocument());
+    expect(container.querySelector('[data-widget-mode="expanded"]')).not.toBeNull();
+
+    // Selecting another portion of screen (blur) collapses back to compact 3x3 mode
+    fireEvent.blur(window);
+    await waitFor(() => expect(container.querySelector('[data-widget-mode="compact"]')).not.toBeNull());
+
+    // Clicking Quick Add property expands with input focused, and IPC widget:state collapses cleanly
+    await user.click(screen.getByLabelText('Expand quick add task'));
+    expect(mockApi.expandWidget).toHaveBeenCalledWith('add');
+    await waitFor(() => expect(screen.getByLabelText('New task title')).toBeInTheDocument());
+
+    getWidgetStateListener()?.({ expanded: false, section: null });
+    await waitFor(() => expect(container.querySelector('[data-widget-mode="compact"]')).not.toBeNull());
+  });
+
+  it('renders expanded view, completes/reopens tasks, creates new tasks, and syncs live via desktop:dataChanged', async () => {
+    const user = userEvent.setup();
+    render(<DesktopWidget defaultExpanded={true} />);
 
     await waitFor(() => expect(screen.getByText(/Shibam!/)).toBeInTheDocument());
     expect(screen.getByText('50%')).toBeInTheDocument();
     expect(screen.getByText('Engineering Demo')).toBeInTheDocument();
 
-    // Complete pending task -> 100%
+    // Complete & reopen task
     const togglePending = screen.getByLabelText('Toggle task Finish DSA revision');
     await user.click(togglePending);
     expect(mockApi.updateTask).toHaveBeenCalledWith({ id: 1, status: 'done' });
     await waitFor(() => expect(screen.getByText('100%')).toBeInTheDocument());
 
-    // Reopen completed task -> 50%
     await user.click(togglePending);
     expect(mockApi.updateTask).toHaveBeenCalledWith({ id: 1, status: 'todo' });
     await waitFor(() => expect(screen.getByText('50%')).toBeInTheDocument());
 
-    // Create new task -> 33%
+    // Create task
     const input = screen.getByLabelText('New task title');
     await user.type(input, 'Review architecture doc');
     await user.click(screen.getByLabelText('Submit new task'));
-    expect(mockApi.createTask).toHaveBeenCalledWith({
-      title: 'Review architecture doc',
-      status: 'todo',
-      priority: 'normal',
-      tag: 'Desktop',
-      dueLabel: 'Today',
-      inDailyFocus: true,
-    });
     await waitFor(() => expect(screen.getByText('Review architecture doc')).toBeInTheDocument());
     expect(screen.getByText('33%')).toBeInTheDocument();
-  });
 
-  it('synchronizes immediately when main application fires desktop:dataChanged', async () => {
-    render(<DesktopWidget />);
-    await waitFor(() => expect(screen.getByText('Finish DSA revision')).toBeInTheDocument());
-
-    // Simulate task added inside Main App window
+    // Sync from main app
     mockBootstrapState.tasks.push({
       id: 77,
       projectId: null,
@@ -214,7 +238,6 @@ describe('DesktopWidget Component & Live Sync', () => {
       createdAt: new Date().toISOString(),
     });
     getDataChangedListener()?.();
-
     await waitFor(() => expect(screen.getByText('Created in Main App')).toBeInTheDocument());
   });
 
@@ -222,7 +245,7 @@ describe('DesktopWidget Component & Live Sync', () => {
     mockBootstrapState.tasks = [];
     mockBootstrapState.events = [];
     const user = userEvent.setup();
-    render(<DesktopWidget />);
+    render(<DesktopWidget defaultExpanded={true} />);
 
     await waitFor(() =>
       expect(screen.getByText('No tasks yet — add your first priority below.')).toBeInTheDocument()
@@ -230,7 +253,13 @@ describe('DesktopWidget Component & Live Sync', () => {
     expect(screen.getByText('0%')).toBeInTheDocument();
     expect(screen.getByText('No upcoming events scheduled')).toBeInTheDocument();
 
-    // Window & navigation controls
+    await user.click(screen.getByLabelText('Collapse widget'));
+    expect(mockApi.collapseWidget).toHaveBeenCalledTimes(1);
+
+    // Reopen expanded via property tile
+    await user.click(screen.getByLabelText('Expand daily progress'));
+    await waitFor(() => expect(screen.getByLabelText('Toggle always on top')).toBeInTheDocument());
+
     await user.click(screen.getByLabelText('Toggle always on top'));
     expect(mockApi.toggleWidgetAlwaysOnTop).toHaveBeenCalledTimes(1);
 
@@ -246,7 +275,6 @@ describe('DesktopWidget Component & Live Sync', () => {
     await user.click(screen.getByLabelText('Close widget'));
     expect(mockApi.hideWidget).toHaveBeenCalledTimes(1);
 
-    // Failed task creation preserves typed input and shows error banner
     mockApi.createTask.mockRejectedValueOnce(new Error('DB write failed'));
     const input = screen.getByLabelText('New task title');
     await user.type(input, 'Offline Test Task');

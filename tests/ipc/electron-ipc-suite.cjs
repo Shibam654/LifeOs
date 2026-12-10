@@ -33,6 +33,7 @@ async function run() {
 
   let currentShortcut = 'Ctrl + Shift + Space';
   let widgetPinned = true;
+  let widgetWin = null;
   registerIpcHandlers({
     onShortcutChanged: (next) => {
       currentShortcut = next;
@@ -42,6 +43,18 @@ async function run() {
       shortcutAccelerator: currentShortcut,
     }),
     triggerQuickAdd: () => {},
+    onExpandWidget: (section) => {
+      if (widgetWin && !widgetWin.isDestroyed()) {
+        widgetWin.setSize(440, 650);
+        widgetWin.webContents.send('widget:state', { expanded: true, section: section || 'overview' });
+      }
+    },
+    onCollapseWidget: () => {
+      if (widgetWin && !widgetWin.isDestroyed()) {
+        widgetWin.setSize(120, 120);
+        widgetWin.webContents.send('widget:state', { expanded: false, section: null });
+      }
+    },
     onToggleWidgetAlwaysOnTop: () => {
       widgetPinned = !widgetPinned;
       return widgetPinned;
@@ -61,12 +74,14 @@ async function run() {
     },
   });
 
-  const widgetWin = new BrowserWindow({
+  widgetWin = new BrowserWindow({
     show: false,
     frame: false,
     transparent: true,
-    width: 440,
-    height: 670,
+    width: 120,
+    height: 120,
+    minWidth: 120,
+    minHeight: 120,
     webPreferences: {
       preload: path.resolve(__dirname, '../../dist-main/preload/preload.js'),
       contextIsolation: true,
@@ -198,6 +213,12 @@ async function run() {
       };
 
       const sandboxOk = typeof window.require === 'undefined' && typeof window.lifeos === 'object';
+      const compactRendered = await waitForText('Progress');
+      const expandBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+        (b.getAttribute('aria-label') || '').includes('tasks')
+      );
+      if (expandBtn) expandBtn.click();
+
       const loaded = await waitForText("Today's Tasks");
       const input = document.querySelector('input[aria-label="New task title"]');
       const submitBtn = document.querySelector('button[aria-label="Submit new task"]');
@@ -215,12 +236,17 @@ async function run() {
       return {
         sandboxOk,
         widgetModeAttr: document.documentElement.dataset.widget === 'true',
+        compactRendered,
         loaded,
         createdOk,
         togglePinFalse: togglePinRes === false,
       };
     })()
   `);
+
+  const expandedSize = widgetWin.getSize();
+  await widgetWin.webContents.executeJavaScript(`window.lifeos.collapseWidget()`);
+  const collapsedSize = widgetWin.getSize();
 
   const mainSyncState = await win.webContents.executeJavaScript(`
     (async () => {
@@ -234,7 +260,9 @@ async function run() {
 
   results.push(
     { name: 'widget_sandbox_boundary', pass: widgetChecks.sandboxOk },
-    { name: 'widget_mode_transparent_root', pass: widgetChecks.widgetModeAttr && widgetChecks.loaded },
+    { name: 'widget_mode_transparent_root', pass: widgetChecks.widgetModeAttr && widgetChecks.compactRendered },
+    { name: 'widget_expand_440x650', pass: widgetChecks.loaded && Math.abs(expandedSize[0] - 440) <= 2 && Math.abs(expandedSize[1] - 650) <= 2, detail: JSON.stringify(expandedSize) },
+    { name: 'widget_collapse_120x120', pass: Math.abs(collapsedSize[0] - 120) <= 2 && Math.abs(collapsedSize[1] - 120) <= 2, detail: JSON.stringify(collapsedSize) },
     { name: 'widget_ui_create_task', pass: widgetChecks.createdOk },
     { name: 'widget_toggle_pin_ipc', pass: widgetChecks.togglePinFalse },
     { name: 'dual_window_live_sync', pass: mainSyncState.mainSyncCount >= 1 && mainSyncState.hasWidgetTaskInDb }

@@ -61,6 +61,7 @@ import {
   updateWorkspaceDbSchema,
   isTrustedIpcSenderUrl,
   navRouteSchema,
+  widgetSectionSchema,
 } from '../security/validators';
 import {
   type AiDirectAction,
@@ -119,6 +120,7 @@ import type {
   LifeOSBootstrapData,
   NavRoute,
   TaskDTO,
+  WidgetSection,
 } from '../../shared/types';
 
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
@@ -213,6 +215,8 @@ export interface RegisterIpcOptions {
   onShowWidget?: () => void;
   onHideWidget?: () => void;
   onMinimizeWidget?: () => void;
+  onExpandWidget?: (section?: WidgetSection) => void;
+  onCollapseWidget?: () => void;
   onToggleWidgetAlwaysOnTop?: () => boolean;
   onOpenMainApp?: (route?: NavRoute) => void;
   onSettingsUpdated?: () => void;
@@ -1458,6 +1462,17 @@ function buildExecutedProposalJson(
   ipcMain.handle('widget:minimize', (e) => {
     assertTrustedSender(e);
     options.onMinimizeWidget?.();
+  });
+
+  ipcMain.handle('widget:expand', (e, rawSection) => {
+    assertTrustedSender(e);
+    const parsedSection = rawSection !== undefined ? widgetSectionSchema.parse(rawSection) : undefined;
+    options.onExpandWidget?.(parsedSection);
+  });
+
+  ipcMain.handle('widget:collapse', (e) => {
+    assertTrustedSender(e);
+    options.onCollapseWidget?.();
   });
 
   ipcMain.handle('widget:toggleAlwaysOnTop', (e) => {

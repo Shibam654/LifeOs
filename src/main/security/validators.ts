@@ -336,6 +336,8 @@ export const navRouteSchema = z.enum([
   'profile',
 ]);
 
+export const widgetSectionSchema = z.enum(['overview', 'tasks', 'add', 'event']);
+
 export const sendAiMessageSchema = z.object({
   conversationId: idSchema,
   prompt: z.string().trim().min(1).max(4000),

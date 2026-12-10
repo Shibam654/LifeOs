@@ -132,8 +132,15 @@ const api: LifeOSApi = {
   showWidget: () => ipcRenderer.invoke('widget:show'),
   hideWidget: () => ipcRenderer.invoke('widget:hide'),
   minimizeWidget: () => ipcRenderer.invoke('widget:minimize'),
+  expandWidget: (section) => ipcRenderer.invoke('widget:expand', section),
+  collapseWidget: () => ipcRenderer.invoke('widget:collapse'),
   toggleWidgetAlwaysOnTop: () => ipcRenderer.invoke('widget:toggleAlwaysOnTop'),
   openMainApp: (route) => ipcRenderer.invoke('widget:openMainApp', route),
+  onWidgetState: (callback) => {
+    const listener = (_e: unknown, state: Parameters<typeof callback>[0]) => callback(state);
+    ipcRenderer.on('widget:state', listener);
+    return () => ipcRenderer.removeListener('widget:state', listener);
+  },
   onDataChanged: (callback) => {
     const listener = () => callback();
     ipcRenderer.on('desktop:dataChanged', listener);
